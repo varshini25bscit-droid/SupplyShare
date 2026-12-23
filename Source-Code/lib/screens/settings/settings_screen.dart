@@ -1,10 +1,11 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:provider/provider.dart";
 
 import "../../core/constants/app_constants.dart";
 import "../../data/services/storage_service.dart";
 import "../../core/theme/app_tokens.dart";
+import "../../domain/models/models.dart";
 import "../../shared/widgets/section_card.dart";
 import "../../shared/widgets/status_banner.dart";
 import "../../state/app_state.dart";

@@ -1,4 +1,4 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 import "../../core/theme/app_tokens.dart";
 
 class EmptyStateView extends StatelessWidget {
@@ -13,7 +13,7 @@ class EmptyStateView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTokens.space24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class AppTokens {
   static const double space4 = 4;
@@ -7,6 +7,8 @@ class AppTokens {
   static const double space16 = 16;
   static const double space24 = 24;
   static const double space32 = 32;
+  static const double space88 = 88;
+  static const double space96 = 96;
 
   static const double radiusSm = 8;
   static const double radiusMd = 12;

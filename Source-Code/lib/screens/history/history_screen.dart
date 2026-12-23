@@ -1,12 +1,11 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
 import "../../app_routes.dart";
 import "../../core/theme/app_tokens.dart";
-import "../../core/theme/app_theme.dart";
 import "../../domain/models/models.dart";
-import "../../shared/widgets/readiness_score_chip.dart";
 import "../../shared/widgets/empty_state_view.dart";
+import "../../shared/widgets/readiness_score_chip.dart";
 import "../../state/assessment_state.dart";
 import "../../state/checklist_state.dart";
 

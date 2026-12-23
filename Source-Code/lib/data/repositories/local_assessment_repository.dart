@@ -1,4 +1,4 @@
-﻿import '../../core/constants/app_constants.dart';
+import '../../core/constants/app_constants.dart';
 import '../../domain/models/models.dart';
 import '../services/storage_service.dart';
 import 'repository_interfaces.dart';
@@ -46,6 +46,8 @@ class LocalAssessmentRepository implements AssessmentRepository {
     for (final item in list) {
       if (item is Map) {
         try {
+          final id = item['id'];
+          if (id is! String || id.trim().isEmpty) continue;
           sessions.add(AssessmentSession.fromJson(item.cast<String, dynamic>()));
         } catch (_) {
           // skip corrupted entry

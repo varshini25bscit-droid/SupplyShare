@@ -1,7 +1,10 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 
 import "../../app_routes.dart";
 import "../../shared/widgets/empty_state_view.dart";
+
+export "assessment_wizard_screen.dart";
+export "pre_submit_review_screen.dart";
 
 class AssessmentScreen extends StatelessWidget {
   const AssessmentScreen({super.key});
@@ -16,6 +19,3 @@ class AssessmentScreen extends StatelessWidget {
     );
   }
 }
-
-export "assessment_wizard_screen.dart";
-export "pre_submit_review_screen.dart";

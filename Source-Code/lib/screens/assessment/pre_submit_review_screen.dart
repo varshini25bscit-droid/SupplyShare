@@ -1,4 +1,4 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
 import "../../app_routes.dart";
@@ -49,7 +49,7 @@ class _PreSubmitReviewScreenState extends State<PreSubmitReviewScreen> {
       appBar: AppBar(
         title: const Text("Pre-submit review"),
         actions: [
-          IconButton(tooltip: "Discard draft", onPressed: _discard, icon: const Icon(Icons.delete_outline)),
+          IconButton(tooltip: "Discard draft", onPressed: () => _discard(context), icon: const Icon(Icons.delete_outline)),
         ],
       ),
       body: SafeArea(

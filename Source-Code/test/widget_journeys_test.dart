@@ -137,7 +137,10 @@ Future<void> _pushRoute(WidgetTester tester, String route) async {
 
 Future<void> _answerEveryQuestionNo(WidgetTester tester) async {
   for (var i = 0; i < SeedData.questions.length; i++) {
-    await tester.tap(find.text("No"));
+    final noFinder = find.text("No");
+    await tester.ensureVisible(noFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(noFinder);
     await tester.pumpAndSettle();
     final isLast = i == SeedData.questions.length - 1;
     await tester.tap(find.text(isLast ? "Review" : "Next"));
@@ -153,13 +156,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(SeedData.questions.first.prompt), findsOneWidget);
-    await tester.tap(find.text("Yes"));
+    final yesFinder = find.text("Yes");
+    await tester.ensureVisible(yesFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(yesFinder);
     await tester.pumpAndSettle();
     expect(find.text("1/32"), findsOneWidget);
 
-    final hygieneTitle = SeedData.pillars[1].title;
-    await tester.ensureWidgetVisible(find.text(hygieneTitle));
-    await tester.tap(_chip(hygieneTitle));
+    final hygieneChip = _chip(SeedData.pillars[1].title);
+    await tester.ensureVisible(hygieneChip);
+    await tester.pumpAndSettle();
+    await tester.tap(hygieneChip);
     await tester.pumpAndSettle();
     expect(find.text(SeedData.questions[5].prompt), findsOneWidget);
 
@@ -167,9 +174,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(SeedData.questions[4].prompt), findsOneWidget);
 
-    final contingencyTitle = SeedData.pillars.last.title;
-    await tester.ensureWidgetVisible(find.text(contingencyTitle));
-    await tester.tap(_chip(contingencyTitle));
+    final contingencyChip = _chip(SeedData.pillars.last.title);
+    await tester.scrollUntilVisible(
+      contingencyChip,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(contingencyChip);
     await tester.pumpAndSettle();
     expect(find.text(SeedData.questions[28].prompt), findsOneWidget);
 
@@ -181,6 +193,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Pre-submit review"), findsOneWidget);
+    await tester.scrollUntilVisible(find.text("Answered 1 of 32"), 400, scrollable: find.byType(Scrollable).first);
     expect(find.text("Answered 1 of 32"), findsOneWidget);
   });
 
@@ -192,25 +205,34 @@ void main() {
     await _answerEveryQuestionNo(tester);
 
     expect(find.text("Pre-submit review"), findsOneWidget);
+    await tester.scrollUntilVisible(find.text("Answered 32 of 32"), 400, scrollable: find.byType(Scrollable).first);
     expect(find.text("Answered 32 of 32"), findsOneWidget);
 
-    await tester.tap(find.text("Submit & view results"));
+    final submitBtn = find.text("Submit & view results");
+    await tester.scrollUntilVisible(submitBtn, 400, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(submitBtn);
     await tester.pumpAndSettle();
 
     expect(find.textContaining("Results —"), findsOneWidget);
     expect(find.text("Missing actions"), findsOneWidget);
     expect(find.text("Critical"), findsAtLeastNWidgets(1));
     expect(find.text(SeedData.questions.first.prompt), findsOneWidget);
-    expect(find.textContaining("Save All Missing Actions to Checklist (32)"), findsOneWidget);
+    final saveAllBtn = find.textContaining("Save All Missing Actions to Checklist (32)");
+    await tester.scrollUntilVisible(saveAllBtn, 400, scrollable: find.byType(Scrollable).first);
+    expect(saveAllBtn, findsOneWidget);
     expect(harness.assessmentState.session?.status, AssessmentStatus.completed);
   });
 
   testWidgets("saving missing actions to the follow-up checklist and checking off items", (tester) async {
     final harness = await _pumpCompletedApp(tester);
-    final firstGapTitle = harness.assessmentState.session!.summarySnapshot!.gaps.first.title;
+    final firstGapAction = harness.assessmentState.session!.summarySnapshot!.gaps.first.recommendedAction;
 
     await _pushRoute(tester, AppRoutes.resultsReport);
-    await tester.tap(find.textContaining("Save All Missing Actions to Checklist"));
+    final saveBtn = find.textContaining("Save All Missing Actions to Checklist");
+    await tester.scrollUntilVisible(saveBtn, 400, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(saveBtn);
     await tester.pumpAndSettle();
 
     expect(find.textContaining("Saved 32 action(s) to your checklist."), findsOneWidget);
@@ -222,7 +244,11 @@ void main() {
     await _openTab(tester, "Checklist");
 
     expect(find.text("Follow-Up Checklist"), findsOneWidget);
-    expect(find.text(firstGapTitle), findsOneWidget);
+    final verticalList = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    ).last;
+    await tester.scrollUntilVisible(find.text(firstGapAction), 400, scrollable: verticalList);
+    expect(find.text(firstGapAction), findsOneWidget);
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();

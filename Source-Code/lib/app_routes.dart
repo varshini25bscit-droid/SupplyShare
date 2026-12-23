@@ -1,5 +1,3 @@
-﻿import "package:flutter/material.dart";
-
 class AppRoutes {
   static const home = "/";
   static const assessmentWizard = "/assessment/wizard";

@@ -1,4 +1,4 @@
-﻿import "package:flutter/material.dart";
+ import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
 import "../../app_routes.dart";
@@ -224,7 +224,7 @@ class _GapTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: AppTokens.space8),
       child: ExpansionTile(
-        leading: Checkbox(value: selected, onChanged: onToggle),
+        leading: Checkbox(value: selected, onChanged: (v) => onToggle(v ?? false)),
         title: Text(gap.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
         subtitle: Text(gap.timeframe, style: theme.textTheme.labelMedium),
         childrenPadding: const EdgeInsets.fromLTRB(AppTokens.space16, 0, AppTokens.space16, AppTokens.space16),

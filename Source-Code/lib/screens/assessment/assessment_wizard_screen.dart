@@ -1,4 +1,4 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
 import "../../app_routes.dart";
@@ -148,9 +148,6 @@ class _AssessmentWizardScreenState extends State<AssessmentWizardScreen> {
     }
 
     final q = _current;
-    final pillarName = _pillarTitle(q.pillarId);
-    final focus = _pillarFocus(q.pillarId);
-    final selected = state.responseFor(q.id)?.value;
 
     return Scaffold(
       appBar: AppBar(

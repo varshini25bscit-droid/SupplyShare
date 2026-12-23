@@ -1,4 +1,4 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 
 import "../../app_routes.dart";
@@ -205,18 +205,18 @@ class GuideDetailScreen extends StatelessWidget {
         if (g.id == guideIdValue.guideId) guide = g;
       }
     }
-    guide ??= ResourceSeedData.guides.first;
+    final resolvedGuide = guide ?? ResourceSeedData.guides.first;
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final doItems = guide.steps.where(_isDoStep).toList();
-    final avoidItems = guide.steps.where(_isAvoidStep).toList();
-    final normalSteps = guide.steps.where((s) => !_isDoStep(s) && !_isAvoidStep(s)).toList();
+    final doItems = resolvedGuide.steps.where(_isDoStep).toList();
+    final avoidItems = resolvedGuide.steps.where(_isAvoidStep).toList();
+    final normalSteps = resolvedGuide.steps.where((s) => !_isDoStep(s) && !_isAvoidStep(s)).toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(guide.title)),
+      appBar: AppBar(title: Text(resolvedGuide.title)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _createTask(context, guide),
+        onPressed: () => _createTask(context, resolvedGuide),
         icon: const Icon(Icons.add_task),
         label: const Text("Add to checklist"),
       ),
@@ -224,11 +224,11 @@ class GuideDetailScreen extends StatelessWidget {
         child: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, 
           padding: const EdgeInsets.fromLTRB(AppTokens.space16, AppTokens.space12, AppTokens.space16, AppTokens.space96),
           children: [
-            _FocusBadge(tag: guide.focusTag),
+            _FocusBadge(tag: resolvedGuide.focusTag),
             const SizedBox(height: AppTokens.space12),
-            Text(guide.summary, style: theme.textTheme.bodyLarge),
+            Text(resolvedGuide.summary, style: theme.textTheme.bodyLarge),
             const SizedBox(height: AppTokens.space12),
-            Wrap(spacing: AppTokens.space8, children: [for (final tag in guide.tags) Chip(label: Text(tag), visualDensity: VisualDensity.compact)]),
+            Wrap(spacing: AppTokens.space8, children: [for (final tag in resolvedGuide.tags) Chip(label: Text(tag), visualDensity: VisualDensity.compact)]),
             const SizedBox(height: AppTokens.space16),
             _DetailSection(
               title: "Steps",
@@ -266,7 +266,7 @@ class GuideDetailScreen extends StatelessWidget {
                       children: [
                         Text("Safety note", style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: scheme.onErrorContainer)),
                         const SizedBox(height: AppTokens.space4),
-                        Text(guide.safetyNote, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onErrorContainer)),
+                        Text(resolvedGuide.safetyNote, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onErrorContainer)),
                       ],
                     ),
                   ),
@@ -275,7 +275,7 @@ class GuideDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppTokens.space24),
             FilledButton.icon(
-              onPressed: () => _createTask(context, guide),
+              onPressed: () => _createTask(context, resolvedGuide),
               icon: const Icon(Icons.add_task),
               label: const Text("Create related checklist task"),
             ),

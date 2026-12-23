@@ -1,10 +1,10 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 
-import "screens/assessment/assessment_screen.dart";
-import "screens/checklist/checklist_screen.dart";
-import "screens/guides/guides_screen.dart";
-import "screens/history/history_screen.dart";
-import "screens/home/home_screen.dart";
+import "../assessment/assessment_screen.dart";
+import "../checklist/checklist_screen.dart";
+import "../guides/guides_screen.dart";
+import "../history/history_screen.dart";
+import "../home/home_screen.dart";
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});

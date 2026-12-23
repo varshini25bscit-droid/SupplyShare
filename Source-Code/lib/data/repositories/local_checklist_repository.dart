@@ -1,4 +1,4 @@
-﻿import '../../core/constants/app_constants.dart';
+import '../../core/constants/app_constants.dart';
 import '../../domain/models/models.dart';
 import '../services/storage_service.dart';
 import 'repository_interfaces.dart';
@@ -11,7 +11,7 @@ class LocalChecklistRepository implements ChecklistRepository {
 
   Future<Map<String, dynamic>> _root() async {
     final data = await storage.readJson(_key);
-    if (data == null || data is! Map<String, dynamic>) {
+    if (data == null) {
       return {
         'schemaVersion': AppConstants.schemaVersion,
         'sessions': <dynamic>[],

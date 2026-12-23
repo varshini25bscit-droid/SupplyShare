@@ -1,4 +1,4 @@
-﻿import "package:flutter/material.dart";
+import "package:flutter/material.dart";
 import "app_tokens.dart";
 
 class AppTheme {
@@ -61,7 +61,7 @@ class AppTheme {
       ),
       navigationRailTheme: NavigationRailThemeData(
         minWidth: 72,
-        extendedWidth: 220,
+        minExtendedWidth: 220,
         indicatorColor: scheme.secondaryContainer,
       ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
