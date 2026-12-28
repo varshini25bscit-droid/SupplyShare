@@ -2,38 +2,166 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
+import '../../services/checklist_service.dart';
+import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_info_card.dart';
 import '../../widgets/common/responsive_container.dart';
+import '../../widgets/common/supply_share_logo.dart';
+import '../assessment/assessment_screen.dart';
+import '../checklist/checklist_screen.dart';
+import '../supplies/supplies_screen.dart';
+import '../tips/tips_screen.dart';
 
-/// Initial responsive landing screen for supplyshare.
-class HomeScreen extends StatelessWidget {
+/// Modern, responsive home dashboard for supplyshare with live readiness
+/// information, an interactive saved checklist, and functional navigation.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final ChecklistService _checklistService = ChecklistService();
+  final SupplyService _supplyService = SupplyService();
+
+  int? _assessmentScore;
+  List<bool>? _assessmentAnswers;
+
+  int get _readinessPercent {
+    if (_assessmentScore != null) return _assessmentScore!;
+    return (_checklistService.completionRatio * 100).round();
+  }
+
+  String get _readinessStatus {
+    final score = _readinessPercent;
+    if (score >= 80) return AppStrings.readinessStrong;
+    if (score >= 40) return AppStrings.readinessProgressing;
+    return AppStrings.readinessNeedsWork;
+  }
+
+  Color _readinessColor(ColorScheme colorScheme) {
+    final score = _readinessPercent;
+    if (score >= 80) return AppColors.success;
+    if (score >= 40) return colorScheme.secondary;
+    return AppColors.warning;
+  }
+
+  Future<void> _openAssessment() async {
+    final result = await Navigator.of(context).push<AssessmentResult>(
+      MaterialPageRoute(
+        builder: (_) => AssessmentScreen(initialAnswers: _assessmentAnswers),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _assessmentScore = result.scorePercent;
+      _assessmentAnswers = result.answers;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${AppStrings.assessmentSaved} (${result.scorePercent}%)',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _openChecklist() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ChecklistScreen(checklistService: _checklistService),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openSupplies() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SuppliesScreen(supplyService: _supplyService),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  void _openTips() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const TipsScreen()),
+    );
+  }
+
+  Future<void> _showQuickAddChecklistDialog() async {
+    final controller = TextEditingController();
+    String? errorText;
+
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text(AppStrings.addItem),
+              content: TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Checklist item',
+                  hintText: 'e.g. Spare batteries',
+                  errorText: errorText,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (controller.text.trim().isEmpty) {
+                      setDialogState(() {
+                        errorText = 'Please enter an item name.';
+                      });
+                      return;
+                    }
+                    _checklistService.addItem(
+                      controller.text,
+                      category: 'Essentials',
+                    );
+                    Navigator.of(dialogContext).pop(true);
+                  },
+                  child: const Text('Add'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    controller.dispose();
+    if (added == true && mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final checklistItems = _checklistService.listItems();
+    final previewItems = checklistItems.take(4).toList(growable: false);
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColors.lightBlue.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-              ),
-              child: const Icon(
-                Icons.inventory_2_rounded,
-                size: 20,
-                color: AppColors.skyBlue,
-              ),
-            ),
-            const SizedBox(width: AppConstants.spaceMd),
-            const Flexible(
+            SupplyShareLogo(size: 32, onDarkBackground: true),
+            SizedBox(width: AppConstants.spaceMd),
+            Flexible(
               child: Text(
                 AppConstants.appName,
                 overflow: TextOverflow.ellipsis,
@@ -41,59 +169,145 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: AppStrings.startAssessment,
+            icon: const Icon(Icons.fact_check_rounded),
+            onPressed: _openAssessment,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: ResponsiveContainer(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _HeroBanner(isDark: theme.brightness == Brightness.dark),
-              const SizedBox(height: AppConstants.spaceXxl),
-              Text(
-                AppStrings.overviewHeading,
-                style: theme.textTheme.headlineSmall,
+              // 1. Welcome banner + primary Preparedness Assessment button
+              _WelcomeBanner(
+                isDark: theme.brightness == Brightness.dark,
+                onStartAssessment: _openAssessment,
               ),
-              const SizedBox(height: AppConstants.spaceXs),
-              Text(
-                AppStrings.overviewSubtitle,
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppConstants.spaceLg),
-              const _FeatureCardGrid(),
               const SizedBox(height: AppConstants.spaceXxl),
-              Card(
-                color: colorScheme.primaryContainer,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-                  side: BorderSide(
-                    color: colorScheme.secondary.withValues(alpha: 0.25),
+
+              // 2. Readiness information card
+              _ReadinessCard(
+                scorePercent: _readinessPercent,
+                statusLabel: _readinessStatus,
+                statusColor: _readinessColor(colorScheme),
+                completedChecklist: _checklistService.completedCount,
+                totalChecklist: _checklistService.totalCount,
+                supplyCount: _supplyService.listItems().length,
+                hasSavedAssessment: _assessmentScore != null,
+                onUpdateAssessment: _openAssessment,
+              ),
+              const SizedBox(height: AppConstants.spaceXxl),
+
+              // 3. Saved checklist section
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppConstants.spaceSm,
+                runSpacing: AppConstants.spaceXs,
+                children: [
+                  Text(
+                    AppStrings.checklistHeading,
+                    style: theme.textTheme.headlineSmall,
                   ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppConstants.spaceLg,
-                    vertical: AppConstants.spaceMd + 2,
-                  ),
-                  child: Row(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.verified_rounded,
-                        color: colorScheme.secondary,
-                        size: AppConstants.featureIconSize,
+                      TextButton.icon(
+                        onPressed: _showQuickAddChecklistDialog,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add'),
                       ),
-                      const SizedBox(width: AppConstants.spaceMd),
-                      Expanded(
-                        child: Text(
-                          AppStrings.setupReadyMessage,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: colorScheme.onPrimaryContainer,
-                          ),
-                        ),
+                      TextButton(
+                        onPressed: _openChecklist,
+                        child: const Text(AppStrings.viewAll),
                       ),
                     ],
                   ),
-                ),
+                ],
+              ),
+              const SizedBox(height: AppConstants.spaceSm),
+              if (previewItems.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppConstants.spaceLg),
+                    child: Text(
+                      AppStrings.emptyChecklistMessage,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                )
+              else
+                for (var i = 0; i < previewItems.length; i++) ...[
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: CheckboxListTile(
+                      value: previewItems[i].isDone,
+                      onChanged: (_) {
+                        setState(() {
+                          _checklistService.toggleItem(previewItems[i].id);
+                        });
+                      },
+                      title: Text(
+                        previewItems[i].title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          decoration: previewItems[i].isDone
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      subtitle: Text(
+                        previewItems[i].category,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppConstants.spaceMd,
+                        vertical: 2,
+                      ),
+                    ),
+                  ),
+                  if (i < previewItems.length - 1)
+                    const SizedBox(height: AppConstants.spaceSm),
+                ],
+              const SizedBox(height: AppConstants.spaceXxl),
+
+              // 4. Functional navigation cards
+              Text(
+                AppStrings.navigationHeading,
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: AppConstants.spaceMd),
+              _NavigationCardGrid(
+                items: [
+                  _NavCardData(
+                    icon: Icons.fact_check_rounded,
+                    title: AppStrings.navAssessmentTitle,
+                    description: AppStrings.navAssessmentDesc,
+                    onTap: _openAssessment,
+                  ),
+                  _NavCardData(
+                    icon: Icons.inventory_rounded,
+                    title: AppStrings.navSuppliesTitle,
+                    description: AppStrings.navSuppliesDesc,
+                    onTap: _openSupplies,
+                  ),
+                  _NavCardData(
+                    icon: Icons.checklist_rounded,
+                    title: AppStrings.navChecklistTitle,
+                    description: AppStrings.navChecklistDesc,
+                    onTap: _openChecklist,
+                  ),
+                  _NavCardData(
+                    icon: Icons.lightbulb_rounded,
+                    title: AppStrings.navTipsTitle,
+                    description: AppStrings.navTipsDesc,
+                    onTap: _openTips,
+                  ),
+                ],
               ),
             ],
           ),
@@ -103,10 +317,14 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.isDark});
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner({
+    required this.isDark,
+    required this.onStartAssessment,
+  });
 
   final bool isDark;
+  final VoidCallback onStartAssessment;
 
   @override
   Widget build(BuildContext context) {
@@ -126,94 +344,79 @@ class _HeroBanner extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < AppConstants.compactBreakpoint;
-          final padding = isCompact ? AppConstants.spaceXl : AppConstants.spaceXxl;
-
-          final content = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppConstants.spaceMd,
-                  vertical: AppConstants.spaceXs + 2,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusPill),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 14,
-                      color: AppColors.skyBlue,
-                    ),
-                    const SizedBox(width: AppConstants.spaceXs + 2),
-                    Text(
-                      AppStrings.readyBadge,
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppConstants.spaceLg),
-              Text(
-                AppStrings.heroTitle,
-                style: (isCompact
-                        ? textTheme.headlineMedium
-                        : textTheme.displaySmall)
-                    ?.copyWith(color: AppColors.white),
-              ),
-              const SizedBox(height: AppConstants.spaceSm),
-              Text(
-                AppStrings.heroSubtitle,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: AppColors.iceBlue,
-                ),
-              ),
-            ],
-          );
-
-          final iconBadge = Container(
-            width: isCompact ? 56 : 76,
-            height: isCompact ? 56 : 76,
-            decoration: BoxDecoration(
-              color: AppColors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-              border: Border.all(
-                color: AppColors.skyBlue.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Icon(
-              Icons.volunteer_activism_rounded,
-              size: isCompact ? 28 : 38,
-              color: AppColors.white,
-            ),
-          );
+          final isCompact =
+              constraints.maxWidth < AppConstants.compactBreakpoint;
+          final padding =
+              isCompact ? AppConstants.spaceXl : AppConstants.spaceXxl;
 
           return Padding(
             padding: EdgeInsets.all(padding),
-            child: isCompact
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppConstants.spaceMd,
+                    vertical: AppConstants.spaceXs + 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(
+                      AppConstants.radiusPill,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      iconBadge,
-                      const SizedBox(height: AppConstants.spaceLg),
-                      content,
-                    ],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(child: content),
-                      const SizedBox(width: AppConstants.spaceXxl),
-                      iconBadge,
+                      const Icon(
+                        Icons.waving_hand_rounded,
+                        size: 14,
+                        color: AppColors.skyBlue,
+                      ),
+                      const SizedBox(width: AppConstants.spaceXs + 2),
+                      Text(
+                        AppStrings.readyBadge,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.white,
+                        ),
+                      ),
                     ],
                   ),
+                ),
+                const SizedBox(height: AppConstants.spaceLg),
+                Text(
+                  AppStrings.heroTitle,
+                  style: (isCompact
+                          ? textTheme.headlineMedium
+                          : textTheme.displaySmall)
+                      ?.copyWith(color: AppColors.white),
+                ),
+                const SizedBox(height: AppConstants.spaceSm),
+                Text(
+                  AppStrings.heroSubtitle,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: AppColors.iceBlue,
+                  ),
+                ),
+                const SizedBox(height: AppConstants.spaceXl),
+                SizedBox(
+                  width: isCompact ? double.infinity : null,
+                  child: FilledButton.icon(
+                    onPressed: onStartAssessment,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.lightBlue,
+                      foregroundColor: AppColors.white,
+                    ),
+                    icon: const Icon(Icons.fact_check_rounded),
+                    label: const Text(
+                      AppStrings.startAssessment,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -221,34 +424,177 @@ class _HeroBanner extends StatelessWidget {
   }
 }
 
-class _FeatureCardGrid extends StatelessWidget {
-  const _FeatureCardGrid();
+class _ReadinessCard extends StatelessWidget {
+  const _ReadinessCard({
+    required this.scorePercent,
+    required this.statusLabel,
+    required this.statusColor,
+    required this.completedChecklist,
+    required this.totalChecklist,
+    required this.supplyCount,
+    required this.hasSavedAssessment,
+    required this.onUpdateAssessment,
+  });
 
-  static const _items = <_FeatureItem>[
-    _FeatureItem(
-      icon: Icons.inventory_rounded,
-      title: AppStrings.featureShareTitle,
-      description: AppStrings.featureShareDesc,
-    ),
-    _FeatureItem(
-      icon: Icons.handshake_rounded,
-      title: AppStrings.featureTrackTitle,
-      description: AppStrings.featureTrackDesc,
-    ),
-    _FeatureItem(
-      icon: Icons.analytics_rounded,
-      title: AppStrings.featureInventoryTitle,
-      description: AppStrings.featureInventoryDesc,
-    ),
-    _FeatureItem(
-      icon: Icons.devices_rounded,
-      title: AppStrings.featureResponsiveTitle,
-      description: AppStrings.featureResponsiveDesc,
-    ),
-  ];
+  final int scorePercent;
+  final String statusLabel;
+  final Color statusColor;
+  final int completedChecklist;
+  final int totalChecklist;
+  final int supplyCount;
+  final bool hasSavedAssessment;
+  final VoidCallback onUpdateAssessment;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppConstants.spaceXl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppConstants.spaceSm,
+              runSpacing: AppConstants.spaceXs,
+              children: [
+                Text(
+                  AppStrings.readinessHeading,
+                  style: theme.textTheme.titleLarge,
+                ),
+                Chip(
+                  label: Text(statusLabel),
+                  backgroundColor: statusColor.withValues(alpha: 0.14),
+                  labelStyle: theme.textTheme.labelMedium?.copyWith(
+                    color: statusColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '$scorePercent%',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    color: statusColor,
+                  ),
+                ),
+                const SizedBox(width: AppConstants.spaceSm),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      hasSavedAssessment
+                          ? 'Saved assessment score'
+                          : AppStrings.readinessDefaultHint,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppConstants.radiusPill),
+              child: LinearProgressIndicator(
+                value: scorePercent / 100,
+                minHeight: 10,
+                backgroundColor: colorScheme.primaryContainer,
+                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+              ),
+            ),
+            const SizedBox(height: AppConstants.spaceLg),
+            Wrap(
+              spacing: AppConstants.spaceSm,
+              runSpacing: AppConstants.spaceSm,
+              children: [
+                _StatPill(
+                  icon: Icons.checklist_rounded,
+                  label: '$completedChecklist/$totalChecklist checked',
+                ),
+                _StatPill(
+                  icon: Icons.inventory_2_rounded,
+                  label: '$supplyCount supplies listed',
+                ),
+              ],
+            ),
+            const SizedBox(height: AppConstants.spaceLg),
+            OutlinedButton.icon(
+              onPressed: onUpdateAssessment,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(
+                hasSavedAssessment
+                    ? AppStrings.retakeAssessment
+                    : AppStrings.startAssessment,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppConstants.spaceMd,
+        vertical: AppConstants.spaceSm - 2,
+      ),
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppConstants.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: colorScheme.secondary),
+          const SizedBox(width: AppConstants.spaceXs + 2),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelMedium?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavigationCardGrid extends StatelessWidget {
+  const _NavigationCardGrid({required this.items});
+
+  final List<_NavCardData> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -259,13 +605,19 @@ class _FeatureCardGrid extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < _items.length; i++) ...[
+              for (var i = 0; i < items.length; i++) ...[
                 AppInfoCard(
-                  icon: _items[i].icon,
-                  title: _items[i].title,
-                  description: _items[i].description,
+                  icon: items[i].icon,
+                  title: items[i].title,
+                  description: items[i].description,
+                  onTap: items[i].onTap,
+                  trailing: Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 20,
+                    color: colorScheme.secondary,
+                  ),
                 ),
-                if (i < _items.length - 1) const SizedBox(height: spacing),
+                if (i < items.length - 1) const SizedBox(height: spacing),
               ],
             ],
           );
@@ -276,13 +628,19 @@ class _FeatureCardGrid extends StatelessWidget {
           spacing: spacing,
           runSpacing: spacing,
           children: [
-            for (final item in _items)
+            for (final item in items)
               SizedBox(
                 width: itemWidth,
                 child: AppInfoCard(
                   icon: item.icon,
                   title: item.title,
                   description: item.description,
+                  onTap: item.onTap,
+                  trailing: Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 20,
+                    color: colorScheme.secondary,
+                  ),
                 ),
               ),
           ],
@@ -292,14 +650,16 @@ class _FeatureCardGrid extends StatelessWidget {
   }
 }
 
-class _FeatureItem {
-  const _FeatureItem({
+class _NavCardData {
+  const _NavCardData({
     required this.icon,
     required this.title,
     required this.description,
+    required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final VoidCallback onTap;
 }

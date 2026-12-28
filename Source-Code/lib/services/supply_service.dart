@@ -24,5 +24,14 @@ class SupplyService {
     _repository.add(item);
   }
 
+  void toggleAvailability(String id) {
+    final items = _repository.getAll();
+    final match = items.where((item) => item.id == id);
+    if (match.isEmpty) return;
+    final current = match.first;
+    _repository.removeById(id);
+    _repository.add(current.copyWith(isAvailable: !current.isAvailable));
+  }
+
   void removeItem(String id) => _repository.removeById(id);
 }

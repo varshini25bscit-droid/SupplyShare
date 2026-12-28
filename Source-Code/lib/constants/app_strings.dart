@@ -39,28 +39,60 @@ abstract final class AppStrings {
     'Actionable tracking insights',
   ];
 
+  // Home dashboard
   static const String heroTitle = 'Welcome to supplyshare';
   static const String heroSubtitle =
-      'A clean, reliable space to organize, request, and share everyday supplies.';
-  static const String readyBadge = 'Ready';
+      'Stay prepared, track essentials, and share supplies responsibly.';
+  static const String readyBadge = 'Dashboard';
   static const String setupReadyMessage = 'Project setup is ready.';
-  static const String overviewHeading = 'Built for clarity';
-  static const String overviewSubtitle =
-      'Modern Material 3 layout crafted for Android phones and tablets.';
+  static const String startAssessment = 'Preparedness Assessment';
+  static const String retakeAssessment = 'Update Assessment';
 
-  static const String featureShareTitle = 'Share Supplies';
-  static const String featureShareDesc =
-      'List available items with clear quantities and status at a glance.';
+  // Readiness section
+  static const String readinessHeading = 'Readiness Overview';
+  static const String readinessNeedsWork = 'Needs Attention';
+  static const String readinessProgressing = 'Getting Ready';
+  static const String readinessStrong = 'Well Prepared';
+  static const String readinessDefaultHint =
+      'Take the quick assessment to calculate your readiness level.';
 
-  static const String featureTrackTitle = 'Quick Requests';
-  static const String featureTrackDesc =
-      'Keep requests organized with clean cards and readable details.';
+  // Saved checklist section
+  static const String checklistHeading = 'Saved Checklist';
+  static const String viewAll = 'View All';
+  static const String addItem = 'Add Item';
+  static const String emptyChecklistTitle = 'No checklist items yet';
+  static const String emptyChecklistMessage =
+      'Add essential supplies to track your preparedness.';
 
-  static const String featureInventoryTitle = 'Smart Inventory';
-  static const String featureInventoryDesc =
-      'Monitor available stock clearly across compact and large screens.';
+  // Quick navigation section
+  static const String navigationHeading = 'Quick Navigation';
+  static const String navAssessmentTitle = 'Preparedness Assessment';
+  static const String navAssessmentDesc =
+      'Answer 5 quick checks to measure and update readiness.';
+  static const String navSuppliesTitle = 'Shared Supplies';
+  static const String navSuppliesDesc =
+      'Browse, add, and manage available community supplies.';
+  static const String navChecklistTitle = 'Saved Checklist';
+  static const String navChecklistDesc =
+      'Review essentials, mark items ready, and add new ones.';
+  static const String navTipsTitle = 'Readiness Tips';
+  static const String navTipsDesc =
+      'Practical guidance for safe and responsible sharing.';
 
-  static const String featureResponsiveTitle = 'Adaptive Design';
-  static const String featureResponsiveDesc =
-      'Smooth spacing, rounded surfaces, and high-contrast navy styling.';
+  // Assessment screen
+  static const String assessmentTitle = 'Preparedness Assessment';
+  static const String assessmentSubtitle =
+      'Check each statement that applies to your current setup.';
+  static const String saveAssessment = 'Save Assessment';
+  static const String assessmentSaved = 'Readiness score updated.';
+
+  // Supplies screen
+  static const String suppliesTitle = 'Shared Supplies';
+  static const String addSupply = 'Add Supply';
+  static const String emptySuppliesTitle = 'No supplies listed yet';
+  static const String emptySuppliesMessage =
+      'Tap Add Supply to list an item available for sharing.';
+
+  // Tips screen
+  static const String tipsTitle = 'Readiness Tips';
 }
