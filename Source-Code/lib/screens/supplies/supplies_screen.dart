@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
 import '../../models/supply_item.dart';
+import '../../services/debouncer.dart';
 import '../../services/share_log_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
@@ -33,6 +34,7 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
   String _selectedCategory = 'All';
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  final Debouncer _searchDebouncer = Debouncer();
 
   static const _categories = ['All', 'Essentials', 'Water', 'Health', 'Safety'];
 
@@ -46,6 +48,7 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -273,7 +276,11 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
             children: [
               TextField(
                 controller: _searchController,
-                onChanged: (value) => setState(() => _searchQuery = value),
+                onChanged: (value) {
+                  _searchDebouncer.run(() {
+                    if (mounted) setState(() => _searchQuery = value);
+                  });
+                },
                 decoration: InputDecoration(
                   hintText: 'Search supplies or category...',
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -335,6 +342,7 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
               else
                 for (var i = 0; i < items.length; i++) ...[
                   Card(
+                    key: ValueKey<String>(items[i].id),
                     child: Padding(
                       padding: const EdgeInsets.all(AppConstants.spaceMd),
                       child: Column(

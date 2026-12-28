@@ -4,6 +4,7 @@ import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
 import '../../models/checklist_item.dart';
 import '../../services/checklist_service.dart';
+import '../../services/debouncer.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/responsive_container.dart';
@@ -27,6 +28,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   _ChecklistFilter _filter = _ChecklistFilter.all;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  final Debouncer _searchDebouncer = Debouncer();
 
   List<ChecklistItem> get _filteredItems {
     return widget.checklistService.searchAndFilter(
@@ -42,6 +44,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -220,7 +223,11 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               const SizedBox(height: AppConstants.spaceMd),
               TextField(
                 controller: _searchController,
-                onChanged: (value) => setState(() => _searchQuery = value),
+                onChanged: (value) {
+                  _searchDebouncer.run(() {
+                    if (mounted) setState(() => _searchQuery = value);
+                  });
+                },
                 decoration: InputDecoration(
                   hintText: 'Search checklist...',
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -278,6 +285,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               else
                 for (var i = 0; i < items.length; i++) ...[
                   Card(
+                    key: ValueKey<String>(items[i].id),
                     clipBehavior: Clip.antiAlias,
                     child: CheckboxListTile(
                       value: items[i].isDone,

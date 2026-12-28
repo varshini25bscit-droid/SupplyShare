@@ -30,9 +30,10 @@ class OnboardingIllustration extends StatelessWidget {
         ? AppColors.skyBlue.withValues(alpha: 0.22)
         : AppColors.lightBlue.withValues(alpha: 0.22);
 
-    return SizedBox(
-      width: size,
-      height: size * 0.84,
+    return RepaintBoundary(
+      child: SizedBox(
+        width: size,
+        height: size * 0.84,
       child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
@@ -74,6 +75,7 @@ class OnboardingIllustration extends StatelessWidget {
               _AssessmentScene(size: size, isDark: isDark),
           },
         ],
+      ),
       ),
     );
   }
