@@ -48,5 +48,15 @@ void main() {
       expect(service.searchAndFilter(highPriorityOnly: true).length, 1);
       expect(service.searchAndFilter(isDone: true).length, 2);
     });
+
+    test('applies kit templates without duplicates and clears completed', () {
+      final added = service.applyTemplate('First-Aid Kit');
+      expect(added, 3);
+      expect(service.applyTemplate('First-Aid Kit'), 0);
+
+      final cleared = service.clearCompleted();
+      expect(cleared, 2);
+      expect(service.completedCount, 0);
+    });
   });
 }

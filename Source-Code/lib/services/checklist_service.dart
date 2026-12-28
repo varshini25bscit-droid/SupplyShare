@@ -66,4 +66,57 @@ class ChecklistService {
   }
 
   void removeItem(String id) => _repository.removeById(id);
+
+  int clearCompleted() {
+    final doneIds = _repository
+        .getAll()
+        .where((item) => item.isDone)
+        .map((item) => item.id)
+        .toList(growable: false);
+    for (final id in doneIds) {
+      _repository.removeById(id);
+    }
+    return doneIds.length;
+  }
+
+  static const Map<String, List<({String title, String category, bool priority})>>
+      templates = {
+    '72-Hour Essentials': [
+      (title: 'Clean drinking water (3-day supply)', category: 'Essentials', priority: true),
+      (title: 'Non-perishable food staples', category: 'Essentials', priority: true),
+      (title: 'Manual can opener', category: 'Essentials', priority: false),
+    ],
+    'First-Aid Kit': [
+      (title: 'Adhesive bandages & sterile gauze', category: 'Health', priority: true),
+      (title: 'Antiseptic wipes & ointment', category: 'Health', priority: true),
+      (title: 'Personal prescription backup list', category: 'Health', priority: false),
+    ],
+    'Power Outage Kit': [
+      (title: 'Flashlight and spare batteries', category: 'Safety', priority: true),
+      (title: 'Charged portable power bank', category: 'Safety', priority: true),
+      (title: 'Battery-powered radio', category: 'Safety', priority: false),
+    ],
+  };
+
+  int applyTemplate(String templateName) {
+    final entries = templates[templateName];
+    if (entries == null) return 0;
+    final existingTitles = _repository
+        .getAll()
+        .map((item) => item.title.trim().toLowerCase())
+        .toSet();
+    var added = 0;
+    for (final entry in entries) {
+      if (!existingTitles.contains(entry.title.toLowerCase())) {
+        addItem(
+          entry.title,
+          category: entry.category,
+          isHighPriority: entry.priority,
+        );
+        existingTitles.add(entry.title.toLowerCase());
+        added++;
+      }
+    }
+    return added;
+  }
 }

@@ -46,6 +46,47 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     super.dispose();
   }
 
+  Future<void> _showTemplatePicker() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Add Kit Template'),
+        children: [
+          for (final name in ChecklistService.templates.keys)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(name),
+              child: Text(name),
+            ),
+        ],
+      ),
+    );
+    if (selected == null || !mounted) return;
+    final added = widget.checklistService.applyTemplate(selected);
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added > 0
+              ? 'Added $added item(s) from $selected.'
+              : 'All items from $selected are already in your checklist.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _clearCompleted() {
+    final removed = widget.checklistService.clearCompleted();
+    if (removed == 0) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Cleared $removed completed item(s).'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _showAddDialog() async {
     final titleController = TextEditingController();
     final categoryController = TextEditingController(text: 'Essentials');
@@ -137,6 +178,19 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.checklistHeading),
+        actions: [
+          IconButton(
+            tooltip: 'Add kit template',
+            icon: const Icon(Icons.playlist_add_rounded),
+            onPressed: _showTemplatePicker,
+          ),
+          if (completed > 0)
+            IconButton(
+              tooltip: 'Clear completed',
+              icon: const Icon(Icons.cleaning_services_rounded),
+              onPressed: _clearCompleted,
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddDialog,
