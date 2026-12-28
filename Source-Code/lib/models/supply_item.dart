@@ -30,6 +30,24 @@ class SupplyItem {
     );
   }
 
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'name': name,
+        'quantity': quantity,
+        'unit': unit,
+        'isAvailable': isAvailable,
+      };
+
+  factory SupplyItem.fromJson(Map<String, dynamic> json) {
+    return SupplyItem(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      unit: (json['unit'] ?? 'units').toString(),
+      isAvailable: json['isAvailable'] != false,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
