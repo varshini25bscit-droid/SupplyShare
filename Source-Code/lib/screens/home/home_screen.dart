@@ -13,6 +13,7 @@ import '../../services/recommendation_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_info_card.dart';
+import '../../widgets/common/error_banner.dart';
 import '../../widgets/common/responsive_container.dart';
 import '../../widgets/common/supply_share_logo.dart';
 import '../assessment/assessment_history_screen.dart';
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int? _assessmentScore;
   List<bool>? _assessmentAnswers;
+  String? _storageError;
 
   @override
   void initState() {
@@ -65,20 +67,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadOfflineState() async {
-    await Future.wait([
-      _checklistService.load(),
-      _supplyService.load(),
-      _assessmentService.load(),
-      _privacyService.load(),
-    ]);
-    if (!mounted) return;
-    final latest = _assessmentService.latest;
-    setState(() {
-      if (latest != null) {
-        _assessmentScore = latest.scorePercent;
-        _assessmentAnswers = latest.answers;
+    try {
+      await Future.wait([
+        _checklistService.load(),
+        _supplyService.load(),
+        _assessmentService.load(),
+        _privacyService.load(),
+      ]);
+      if (!mounted) return;
+      final latest = _assessmentService.latest;
+      setState(() {
+        _storageError = null;
+        if (latest != null) {
+          _assessmentScore = latest.scorePercent;
+          _assessmentAnswers = latest.answers;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _storageError =
+            'Could not load saved offline data. Using in-memory session.';
+      });
+    }
+  }
+
+  Future<void> _persistSafely(Future<void> Function() action) async {
+    try {
+      await action();
+      if (mounted && _storageError != null) {
+        setState(() => _storageError = null);
       }
-    });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _storageError =
+            'Unable to save changes to local storage. Retry when ready.';
+      });
+    }
   }
 
   int get _readinessPercent {
@@ -107,7 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (!mounted || result == null) return;
-    await _assessmentService.recordAssessment(answers: result.answers);
+    await _persistSafely(
+      () => _assessmentService.recordAssessment(answers: result.answers),
+    );
     if (!mounted) return;
     setState(() {
       _assessmentScore = result.scorePercent;
@@ -139,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => ChecklistScreen(checklistService: _checklistService),
       ),
     );
-    await _checklistService.save();
+    await _persistSafely(_checklistService.save);
     if (mounted) setState(() {});
   }
 
@@ -149,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => SuppliesScreen(supplyService: _supplyService),
       ),
     );
-    await _supplyService.save();
+    await _persistSafely(_supplyService.save);
     if (mounted) setState(() {});
   }
 
@@ -253,7 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     controller.dispose();
     if (added == true && mounted) {
-      await _checklistService.save();
+      await _persistSafely(_checklistService.save);
       if (mounted) setState(() {});
     }
   }
@@ -308,6 +336,14 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_storageError != null) ...[
+                ErrorBanner(
+                  message: _storageError!,
+                  onRetry: _loadOfflineState,
+                  onDismiss: () => setState(() => _storageError = null),
+                ),
+                const SizedBox(height: AppConstants.spaceMd),
+              ],
               // 1. Welcome banner + primary Preparedness Assessment button
               _WelcomeBanner(
                 isDark: theme.brightness == Brightness.dark,
@@ -386,7 +422,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         setState(() {
                           _checklistService.toggleItem(previewItems[i].id);
                         });
-                        await _checklistService.save();
+                        await _persistSafely(_checklistService.save);
                       },
                       title: Text(
                         previewItems[i].title,
