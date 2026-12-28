@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:supplyshare/data/storage/local_storage.dart';
 import 'package:supplyshare/screens/home/home_screen.dart';
 import 'package:supplyshare/theme/app_theme.dart';
 import 'package:supplyshare/widgets/common/app_info_card.dart';
@@ -14,7 +15,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: const HomeScreen(),
+          home: HomeScreen(storage: InMemoryLocalStorage()),
         ),
       );
       await tester.pumpAndSettle();

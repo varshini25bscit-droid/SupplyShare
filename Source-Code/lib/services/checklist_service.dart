@@ -8,6 +8,20 @@ class ChecklistService {
 
   final ChecklistRepository _repository;
 
+  Future<void> load() async {
+    final repo = _repository;
+    if (repo is PersistentChecklistRepository) {
+      await repo.load();
+    }
+  }
+
+  Future<void> save() async {
+    final repo = _repository;
+    if (repo is PersistentChecklistRepository) {
+      await repo.save();
+    }
+  }
+
   List<ChecklistItem> listItems() => _repository.getAll();
 
   List<ChecklistItem> searchAndFilter({
@@ -118,5 +132,15 @@ class ChecklistService {
       }
     }
     return added;
+  }
+
+  void resetToDefaults() {
+    final current = _repository.getAll().map((item) => item.id).toList();
+    for (final id in current) {
+      _repository.removeById(id);
+    }
+    for (final item in InMemoryChecklistRepository.defaultItems) {
+      _repository.add(item);
+    }
   }
 }

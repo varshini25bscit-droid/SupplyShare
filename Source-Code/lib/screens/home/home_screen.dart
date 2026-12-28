@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
+import '../../data/repositories/checklist_repository.dart';
+import '../../data/repositories/supply_repository.dart';
+import '../../data/storage/local_storage.dart';
 import '../../models/priority_recommendation.dart';
 import '../../services/assessment_service.dart';
 import '../../services/checklist_service.dart';
@@ -23,22 +26,60 @@ import '../tips/tips_screen.dart';
 /// Modern, responsive home dashboard for supplyshare with live readiness
 /// information, an interactive saved checklist, and functional navigation.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.storage,
+  });
+
+  final LocalStorage? storage;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final ChecklistService _checklistService = ChecklistService();
-  final SupplyService _supplyService = SupplyService();
-  final AssessmentService _assessmentService = AssessmentService();
-  final PrivacyService _privacyService = PrivacyService();
+  late final LocalStorage _storage;
+  late final ChecklistService _checklistService;
+  late final SupplyService _supplyService;
+  late final AssessmentService _assessmentService;
+  late final PrivacyService _privacyService;
   final RecommendationService _recommendationService =
       const RecommendationService();
 
   int? _assessmentScore;
   List<bool>? _assessmentAnswers;
+
+  @override
+  void initState() {
+    super.initState();
+    _storage = widget.storage ?? FileLocalStorage();
+    _checklistService = ChecklistService(
+      repository: PersistentChecklistRepository(storage: _storage),
+    );
+    _supplyService = SupplyService(
+      repository: PersistentSupplyRepository(storage: _storage),
+    );
+    _assessmentService = AssessmentService(storage: _storage);
+    _privacyService = PrivacyService(storage: _storage);
+    _loadOfflineState();
+  }
+
+  Future<void> _loadOfflineState() async {
+    await Future.wait([
+      _checklistService.load(),
+      _supplyService.load(),
+      _assessmentService.load(),
+      _privacyService.load(),
+    ]);
+    if (!mounted) return;
+    final latest = _assessmentService.latest;
+    setState(() {
+      if (latest != null) {
+        _assessmentScore = latest.scorePercent;
+        _assessmentAnswers = latest.answers;
+      }
+    });
+  }
 
   int get _readinessPercent {
     if (_assessmentScore != null) return _assessmentScore!;
@@ -98,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => ChecklistScreen(checklistService: _checklistService),
       ),
     );
+    await _checklistService.save();
     if (mounted) setState(() {});
   }
 
@@ -107,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => SuppliesScreen(supplyService: _supplyService),
       ),
     );
+    await _supplyService.save();
     if (mounted) setState(() {});
   }
 
@@ -123,6 +166,8 @@ class _HomeScreenState extends State<HomeScreen> {
           privacyService: _privacyService,
           onDataCleared: () async {
             await _assessmentService.clearHistory();
+            _checklistService.resetToDefaults();
+            _supplyService.clearAll();
             if (mounted) {
               setState(() {
                 _assessmentScore = null;
@@ -208,7 +253,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     controller.dispose();
     if (added == true && mounted) {
-      setState(() {});
+      await _checklistService.save();
+      if (mounted) setState(() {});
     }
   }
 
@@ -336,10 +382,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     clipBehavior: Clip.antiAlias,
                     child: CheckboxListTile(
                       value: previewItems[i].isDone,
-                      onChanged: (_) {
+                      onChanged: (_) async {
                         setState(() {
                           _checklistService.toggleItem(previewItems[i].id);
                         });
+                        await _checklistService.save();
                       },
                       title: Text(
                         previewItems[i].title,

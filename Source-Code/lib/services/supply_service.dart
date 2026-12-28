@@ -8,6 +8,20 @@ class SupplyService {
 
   final SupplyRepository _repository;
 
+  Future<void> load() async {
+    final repo = _repository;
+    if (repo is PersistentSupplyRepository) {
+      await repo.load();
+    }
+  }
+
+  Future<void> save() async {
+    final repo = _repository;
+    if (repo is PersistentSupplyRepository) {
+      await repo.save();
+    }
+  }
+
   List<SupplyItem> listItems() => _repository.getAll();
 
   List<SupplyItem> listAvailableItems() {
@@ -79,4 +93,11 @@ class SupplyService {
   }
 
   void removeItem(String id) => _repository.removeById(id);
+
+  void clearAll() {
+    final ids = _repository.getAll().map((item) => item.id).toList();
+    for (final id in ids) {
+      _repository.removeById(id);
+    }
+  }
 }
