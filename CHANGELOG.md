@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [a1290ca] - 2026-12-28 13:54:31 IST
+
+- **Progression**: `483d056` --> `26c94f9` --> `a1290ca`
+- **Old Commit Hash**: `483d056`
+- **New Commit Hash**: `a1290ca`
+- **Timestamp (IST)**: `2026-12-28 13:54:31 IST`
+- **Commit Message**: `phase 05 - splash screen`
+
+### Progression Summary
+Added `OnboardingIllustration` with three custom vector-styled scenes (preparedness kit, responsible sharing hub, and assessment mini-dashboard) in navy blue, light blue, and white with dark-mode support.
+Upgraded `OnboardingScreen` into three illustrated slides explaining SupplyShare & Preparedness, Responsible Supply Sharing, and Smart Assessment Features with category pills and checkmark highlights.
+Added responsive `Skip`, `Back`, `Next`, and `Get Started` controls with animated pill page indicators and compact-screen scaling.
+Updated `AppStrings` and `widget_test.dart` to test stepping through all three slides to `HomeScreen`; verified `flutter analyze` (0 issues) and `flutter test` (8/8 passed).
+
+### Keylogger Report
+The newest log `setup/keylogger/Windows/logs/2026-12-28__13-00-05.log` grew from 195 bytes to 912 bytes and records the prompt 5 request typed in VS Code.
+It captures asking for three onboarding screens covering supplyshare, preparedness, responsible supply sharing, and assessment features with illustrations, Next, Skip, and Get Started buttons.
+It also records the requested commit message (`phase 05 - splash screen`) and push target (`origin supplyshare`).
+Only the 4 `Source-Code/` files were committed; keylogger binaries and `.log` files remain untracked.
+
+---
+
 ## [483d056] - 2026-12-28 13:42:43 IST
 
 - **Progression**: `5e70e72` --> `21b2766` --> `483d056`
