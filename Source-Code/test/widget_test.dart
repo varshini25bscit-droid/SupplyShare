@@ -9,6 +9,7 @@ import 'package:supplyshare/screens/onboarding/onboarding_screen.dart';
 import 'package:supplyshare/theme/app_colors.dart';
 import 'package:supplyshare/theme/app_theme.dart';
 import 'package:supplyshare/widgets/common/supply_share_logo.dart';
+import 'package:supplyshare/widgets/onboarding/onboarding_illustration.dart';
 
 void main() {
   test('AppTheme uses navy blue, light blue, and white palette', () {
@@ -40,6 +41,42 @@ void main() {
 
       expect(find.byType(OnboardingScreen), findsOneWidget);
       expect(find.text(AppStrings.onboardingTitle1), findsOneWidget);
+      expect(find.byType(OnboardingIllustration), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'OnboardingScreen steps through all 3 illustrated screens to HomeScreen',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const SupplyShareApp());
+      await tester.pump(AppConstants.splashDuration);
+      await tester.pumpAndSettle();
+
+      // Slide 1: SupplyShare & Preparedness
+      expect(find.text(AppStrings.onboardingTitle1), findsOneWidget);
+      expect(find.text(AppStrings.skip), findsOneWidget);
+      expect(find.text(AppStrings.next), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.next));
+      await tester.pumpAndSettle();
+
+      // Slide 2: Responsible Supply Sharing
+      expect(find.text(AppStrings.onboardingTitle2), findsOneWidget);
+      expect(find.text(AppStrings.back), findsOneWidget);
+      expect(find.text(AppStrings.next), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.next));
+      await tester.pumpAndSettle();
+
+      // Slide 3: Assessment Features
+      expect(find.text(AppStrings.onboardingTitle3), findsOneWidget);
+      expect(find.text(AppStrings.getStarted), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.getStarted));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

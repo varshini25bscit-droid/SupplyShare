@@ -5,20 +5,39 @@ abstract final class AppStrings {
 
   // Onboarding
   static const String skip = 'Skip';
+  static const String back = 'Back';
   static const String next = 'Next';
   static const String getStarted = 'Get Started';
 
-  static const String onboardingTitle1 = 'Share Supplies Easily';
+  static const String onboardingBadge1 = 'Preparedness';
+  static const String onboardingTitle1 = 'SupplyShare & Preparedness';
   static const String onboardingDesc1 =
-      'Post extra essentials quickly so others in your community can find what they need.';
+      'Stay ready for everyday and urgent needs by organizing essential supplies in one clear place.';
+  static const List<String> onboardingHighlights1 = [
+    'Stock readiness at a glance',
+    'Clear item quantities',
+    'Quick supply overview',
+  ];
 
-  static const String onboardingTitle2 = 'Request With Clarity';
+  static const String onboardingBadge2 = 'Responsibility';
+  static const String onboardingTitle2 = 'Responsible Supply Sharing';
   static const String onboardingDesc2 =
-      'Track available quantities, status updates, and requests in clean, readable cards.';
+      'Share fairly and avoid waste with transparent availability, clear units, and thoughtful coordination.';
+  static const List<String> onboardingHighlights2 = [
+    'Fair and transparent sharing',
+    'Reduce surplus waste',
+    'Respectful community handoffs',
+  ];
 
-  static const String onboardingTitle3 = 'Built for Every Screen';
+  static const String onboardingBadge3 = 'Assessment';
+  static const String onboardingTitle3 = 'Smart Assessment Features';
   static const String onboardingDesc3 =
-      'Enjoy a fast, calm navy-and-light-blue experience across Android phones and tablets.';
+      'Review stock levels, spot shortages early, and assess preparedness so your supplies stay balanced.';
+  static const List<String> onboardingHighlights3 = [
+    'Spot low-stock needs early',
+    'Simple readiness checks',
+    'Actionable tracking insights',
+  ];
 
   static const String heroTitle = 'Welcome to supplyshare';
   static const String heroSubtitle =
