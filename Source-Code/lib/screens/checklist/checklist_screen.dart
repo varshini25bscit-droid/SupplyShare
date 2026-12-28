@@ -91,84 +91,18 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
   }
 
   Future<void> _showAddDialog() async {
-    final titleController = TextEditingController();
-    final categoryController = TextEditingController(text: 'Essentials');
-    bool isHighPriority = false;
-    String? errorText;
-
-    final added = await showDialog<bool>(
+    final result =
+        await showDialog<({String title, String category, bool isHighPriority})>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text(AppStrings.addItem),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: 'Checklist item',
-                      hintText: 'e.g. Spare phone charger',
-                      errorText: errorText,
-                    ),
-                  ),
-                  const SizedBox(height: AppConstants.spaceMd),
-                  TextField(
-                    controller: categoryController,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      hintText: 'e.g. Safety, Essentials, Health',
-                    ),
-                  ),
-                  const SizedBox(height: AppConstants.spaceSm),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: isHighPriority,
-                    onChanged: (value) {
-                      setDialogState(() => isHighPriority = value ?? false);
-                    },
-                    title: const Text('High priority'),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (titleController.text.trim().isEmpty) {
-                      setDialogState(() {
-                        errorText = 'Please enter an item name.';
-                      });
-                      return;
-                    }
-                    widget.checklistService.addItem(
-                      titleController.text,
-                      category: categoryController.text,
-                      isHighPriority: isHighPriority,
-                    );
-                    Navigator.of(dialogContext).pop(true);
-                  },
-                  child: const Text('Add'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => const _AddChecklistDialog(),
     );
-
-    titleController.dispose();
-    categoryController.dispose();
-
-    if (added == true && mounted) {
-      setState(() {});
-    }
+    if (result == null || !mounted) return;
+    widget.checklistService.addItem(
+      result.title,
+      category: result.category,
+      isHighPriority: result.isHighPriority,
+    );
+    setState(() {});
   }
 
   @override
@@ -331,6 +265,89 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AddChecklistDialog extends StatefulWidget {
+  const _AddChecklistDialog();
+
+  @override
+  State<_AddChecklistDialog> createState() => _AddChecklistDialogState();
+}
+
+class _AddChecklistDialogState extends State<_AddChecklistDialog> {
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _categoryController =
+      TextEditingController(text: 'Essentials');
+  bool _isHighPriority = false;
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _categoryController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_titleController.text.trim().isEmpty) {
+      setState(() => _errorText = 'Please enter an item name.');
+      return;
+    }
+    Navigator.of(context)
+        .pop<({String title, String category, bool isHighPriority})>((
+      title: _titleController.text,
+      category: _categoryController.text,
+      isHighPriority: _isHighPriority,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text(AppStrings.addItem),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _titleController,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Checklist item',
+              hintText: 'e.g. Spare phone charger',
+              errorText: _errorText,
+            ),
+          ),
+          const SizedBox(height: AppConstants.spaceMd),
+          TextField(
+            controller: _categoryController,
+            decoration: const InputDecoration(
+              labelText: 'Category',
+              hintText: 'e.g. Safety, Essentials, Health',
+            ),
+          ),
+          const SizedBox(height: AppConstants.spaceSm),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _isHighPriority,
+            onChanged: (value) {
+              setState(() => _isHighPriority = value ?? false);
+            },
+            title: const Text('High priority'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }

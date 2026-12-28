@@ -29,113 +29,19 @@ class _ShareLogScreenState extends State<ShareLogScreen> {
   }
 
   Future<void> _showRecordDialog() async {
-    final nameController = TextEditingController();
-    final qtyController = TextEditingController(text: '1');
-    final unitController = TextEditingController(text: 'units');
-    final noteController = TextEditingController();
-    String? errorText;
-
-    final saved = await showDialog<bool>(
+    final result = await showDialog<
+        ({String name, int qty, String unit, String note})>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Log Supply Handoff'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      autofocus: true,
-                      decoration: InputDecoration(
-                        labelText: 'Supply name',
-                        hintText: 'e.g. Bottled Water',
-                        errorText: errorText,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spaceMd),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: qtyController,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Quantity',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppConstants.spaceMd),
-                        Expanded(
-                          child: TextField(
-                            controller: unitController,
-                            decoration: const InputDecoration(
-                              labelText: 'Unit',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppConstants.spaceMd),
-                    TextField(
-                      controller: noteController,
-                      decoration: const InputDecoration(
-                        labelText: 'Recipient / group note (optional)',
-                        hintText: 'e.g. Block B neighbor',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    final name = nameController.text.trim();
-                    final qty = int.tryParse(qtyController.text.trim()) ?? 0;
-                    if (name.isEmpty) {
-                      setDialogState(() {
-                        errorText = 'Enter a supply name.';
-                      });
-                      return;
-                    }
-                    if (qty <= 0) {
-                      setDialogState(() {
-                        errorText = 'Quantity must be greater than 0.';
-                      });
-                      return;
-                    }
-                    await widget.shareLogService.recordShare(
-                      supplyName: name,
-                      quantityShared: qty,
-                      unit: unitController.text,
-                      recipientNote: noteController.text,
-                    );
-                    if (!dialogContext.mounted) return;
-                    Navigator.of(dialogContext).pop(true);
-                  },
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => const _RecordShareDialog(),
     );
-
-    nameController.dispose();
-    qtyController.dispose();
-    unitController.dispose();
-    noteController.dispose();
-
-    if (saved == true && mounted) {
-      setState(() {});
-    }
+    if (result == null) return;
+    await widget.shareLogService.recordShare(
+      supplyName: result.name,
+      quantityShared: result.qty,
+      unit: result.unit,
+      recipientNote: result.note,
+    );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -231,6 +137,111 @@ class _ShareLogScreenState extends State<ShareLogScreen> {
                 );
               },
             ),
+    );
+  }
+}
+
+class _RecordShareDialog extends StatefulWidget {
+  const _RecordShareDialog();
+
+  @override
+  State<_RecordShareDialog> createState() => _RecordShareDialogState();
+}
+
+class _RecordShareDialogState extends State<_RecordShareDialog> {
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _qtyController = TextEditingController(text: '1');
+  final TextEditingController _unitController =
+      TextEditingController(text: 'units');
+  final TextEditingController _noteController = TextEditingController();
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _qtyController.dispose();
+    _unitController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    final qty = int.tryParse(_qtyController.text.trim()) ?? 0;
+    if (name.isEmpty) {
+      setState(() => _errorText = 'Enter a supply name.');
+      return;
+    }
+    if (qty <= 0) {
+      setState(() => _errorText = 'Quantity must be greater than 0.');
+      return;
+    }
+    Navigator.of(context)
+        .pop<({String name, int qty, String unit, String note})>((
+      name: name,
+      qty: qty,
+      unit: _unitController.text,
+      note: _noteController.text,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Log Supply Handoff'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: 'Supply name',
+                hintText: 'e.g. Bottled Water',
+                errorText: _errorText,
+              ),
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _qtyController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Quantity'),
+                  ),
+                ),
+                const SizedBox(width: AppConstants.spaceMd),
+                Expanded(
+                  child: TextField(
+                    controller: _unitController,
+                    decoration: const InputDecoration(labelText: 'Unit'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            TextField(
+              controller: _noteController,
+              decoration: const InputDecoration(
+                labelText: 'Recipient / group note (optional)',
+                hintText: 'e.g. Block B neighbor',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

@@ -89,146 +89,17 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
   }
 
   Future<void> _showSupplyDialog({SupplyItem? existing}) async {
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final qtyController = TextEditingController(
-      text: (existing?.quantity ?? 1).toString(),
-    );
-    final unitController = TextEditingController(
-      text: existing?.unit ?? 'units',
-    );
-    String selectedCategory = existing?.category ?? 'Essentials';
-    String selectedCondition = existing?.condition ?? 'Sealed';
-    String? errorText;
-
-    final saved = await showDialog<bool>(
+    final result = await showDialog<SupplyItem>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(existing == null ? AppStrings.addSupply : 'Edit Supply'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      autofocus: true,
-                      decoration: InputDecoration(
-                        labelText: 'Item name',
-                        hintText: 'e.g. Water bottles',
-                        errorText: errorText,
-                      ),
-                    ),
-                    const SizedBox(height: AppConstants.spaceMd),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: qtyController,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Quantity',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppConstants.spaceMd),
-                        Expanded(
-                          child: TextField(
-                            controller: unitController,
-                            decoration: const InputDecoration(
-                              labelText: 'Unit',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppConstants.spaceMd),
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedCategory,
-                      decoration: const InputDecoration(labelText: 'Category'),
-                      items: const [
-                        DropdownMenuItem(value: 'Essentials', child: Text('Essentials')),
-                        DropdownMenuItem(value: 'Water', child: Text('Water')),
-                        DropdownMenuItem(value: 'Health', child: Text('Health')),
-                        DropdownMenuItem(value: 'Safety', child: Text('Safety')),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) selectedCategory = value;
-                      },
-                    ),
-                    const SizedBox(height: AppConstants.spaceMd),
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedCondition,
-                      decoration: const InputDecoration(labelText: 'Condition'),
-                      items: const [
-                        DropdownMenuItem(value: 'Sealed', child: Text('Sealed')),
-                        DropdownMenuItem(value: 'Good', child: Text('Good')),
-                        DropdownMenuItem(value: 'Needs Check', child: Text('Needs Check')),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) selectedCondition = value;
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final name = nameController.text.trim();
-                    final qty = int.tryParse(qtyController.text.trim()) ?? -1;
-                    if (name.isEmpty) {
-                      setDialogState(() {
-                        errorText = 'Enter a supply name.';
-                      });
-                      return;
-                    }
-                    if (qty < 0) {
-                      setDialogState(() {
-                        errorText = 'Enter a valid quantity (0 or more).';
-                      });
-                      return;
-                    }
-                    final item = SupplyItem(
-                      id: existing?.id ??
-                          'sup-${DateTime.now().microsecondsSinceEpoch}',
-                      name: name,
-                      quantity: qty,
-                      unit: unitController.text.trim().isEmpty
-                          ? 'units'
-                          : unitController.text.trim(),
-                      category: selectedCategory,
-                      condition: selectedCondition,
-                      isAvailable: existing?.isAvailable ?? qty > 0,
-                    );
-                    if (existing == null) {
-                      widget.supplyService.addItem(item);
-                    } else {
-                      widget.supplyService.updateItem(item);
-                    }
-                    Navigator.of(dialogContext).pop(true);
-                  },
-                  child: Text(existing == null ? 'Add' : 'Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _SupplyFormDialog(existing: existing),
     );
-
-    nameController.dispose();
-    qtyController.dispose();
-    unitController.dispose();
-
-    if (saved == true && mounted) {
-      setState(() {});
+    if (result == null || !mounted) return;
+    if (existing == null) {
+      widget.supplyService.addItem(result);
+    } else {
+      widget.supplyService.updateItem(result);
     }
+    setState(() {});
   }
 
   @override
@@ -483,6 +354,155 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SupplyFormDialog extends StatefulWidget {
+  const _SupplyFormDialog({this.existing});
+
+  final SupplyItem? existing;
+
+  @override
+  State<_SupplyFormDialog> createState() => _SupplyFormDialogState();
+}
+
+class _SupplyFormDialogState extends State<_SupplyFormDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _qtyController;
+  late final TextEditingController _unitController;
+  late String _selectedCategory;
+  late String _selectedCondition;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.existing?.name ?? '');
+    _qtyController = TextEditingController(
+      text: (widget.existing?.quantity ?? 1).toString(),
+    );
+    _unitController = TextEditingController(
+      text: widget.existing?.unit ?? 'units',
+    );
+    _selectedCategory = widget.existing?.category ?? 'Essentials';
+    _selectedCondition = widget.existing?.condition ?? 'Sealed';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _qtyController.dispose();
+    _unitController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    final qty = int.tryParse(_qtyController.text.trim()) ?? -1;
+    if (name.isEmpty) {
+      setState(() => _errorText = 'Enter a supply name.');
+      return;
+    }
+    if (qty < 0) {
+      setState(() => _errorText = 'Enter a valid quantity (0 or more).');
+      return;
+    }
+    Navigator.of(context).pop<SupplyItem>(
+      SupplyItem(
+        id: widget.existing?.id ??
+            'sup-${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+        quantity: qty,
+        unit: _unitController.text.trim().isEmpty
+            ? 'units'
+            : _unitController.text.trim(),
+        category: _selectedCategory,
+        condition: _selectedCondition,
+        isAvailable: widget.existing?.isAvailable ?? qty > 0,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.existing == null ? AppStrings.addSupply : 'Edit Supply'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: 'Item name',
+                hintText: 'e.g. Water bottles',
+                errorText: _errorText,
+              ),
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _qtyController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Quantity'),
+                  ),
+                ),
+                const SizedBox(width: AppConstants.spaceMd),
+                Expanded(
+                  child: TextField(
+                    controller: _unitController,
+                    decoration: const InputDecoration(labelText: 'Unit'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedCategory,
+              decoration: const InputDecoration(labelText: 'Category'),
+              items: const [
+                DropdownMenuItem(value: 'Essentials', child: Text('Essentials')),
+                DropdownMenuItem(value: 'Water', child: Text('Water')),
+                DropdownMenuItem(value: 'Health', child: Text('Health')),
+                DropdownMenuItem(value: 'Safety', child: Text('Safety')),
+              ],
+              onChanged: (value) {
+                if (value != null) _selectedCategory = value;
+              },
+            ),
+            const SizedBox(height: AppConstants.spaceMd),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedCondition,
+              decoration: const InputDecoration(labelText: 'Condition'),
+              items: const [
+                DropdownMenuItem(value: 'Sealed', child: Text('Sealed')),
+                DropdownMenuItem(value: 'Good', child: Text('Good')),
+                DropdownMenuItem(
+                  value: 'Needs Check',
+                  child: Text('Needs Check'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) _selectedCondition = value;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(widget.existing == null ? 'Add' : 'Save'),
+        ),
+      ],
     );
   }
 }

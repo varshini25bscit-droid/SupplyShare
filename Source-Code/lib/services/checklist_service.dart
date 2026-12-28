@@ -59,6 +59,8 @@ class ChecklistService {
     _repository.update(item.copyWith(isDone: !item.isDone));
   }
 
+  static int _idCounter = 0;
+
   void addItem(
     String title, {
     String category = 'General',
@@ -68,7 +70,7 @@ class ChecklistService {
     if (trimmed.isEmpty) {
       throw ArgumentError.value(title, 'title', 'Must not be empty.');
     }
-    final id = 'chk-${DateTime.now().microsecondsSinceEpoch}';
+    final id = 'chk-${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}';
     _repository.add(
       ChecklistItem(
         id: id,

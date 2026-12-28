@@ -249,58 +249,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _showQuickAddChecklistDialog() async {
-    final controller = TextEditingController();
-    String? errorText;
-
-    final added = await showDialog<bool>(
+    final title = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text(AppStrings.addItem),
-              content: TextField(
-                controller: controller,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: 'Checklist item',
-                  hintText: 'e.g. Spare batteries',
-                  errorText: errorText,
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (controller.text.trim().isEmpty) {
-                      setDialogState(() {
-                        errorText = 'Please enter an item name.';
-                      });
-                      return;
-                    }
-                    _checklistService.addItem(
-                      controller.text,
-                      category: 'Essentials',
-                    );
-                    Navigator.of(dialogContext).pop(true);
-                  },
-                  child: const Text('Add'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => const _QuickAddChecklistDialog(),
     );
-
-    controller.dispose();
-    if (added == true && mounted) {
-      await _persistSafely(_checklistService.save);
-      if (mounted) setState(() {});
-    }
+    if (title == null || !mounted) return;
+    _checklistService.addItem(title, category: 'Essentials');
+    await _persistSafely(_checklistService.save);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -947,6 +903,59 @@ class _TopRecommendationBanner extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _QuickAddChecklistDialog extends StatefulWidget {
+  const _QuickAddChecklistDialog();
+
+  @override
+  State<_QuickAddChecklistDialog> createState() =>
+      _QuickAddChecklistDialogState();
+}
+
+class _QuickAddChecklistDialogState extends State<_QuickAddChecklistDialog> {
+  final TextEditingController _controller = TextEditingController();
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_controller.text.trim().isEmpty) {
+      setState(() => _errorText = 'Please enter an item name.');
+      return;
+    }
+    Navigator.of(context).pop<String>(_controller.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text(AppStrings.addItem),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: 'Checklist item',
+          hintText: 'e.g. Spare batteries',
+          errorText: _errorText,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }
