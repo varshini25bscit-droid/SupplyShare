@@ -9,6 +9,7 @@ import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/responsive_container.dart';
+import 'share_log_screen.dart';
 
 enum _SupplyFilter { all, available }
 
@@ -17,9 +18,11 @@ class SuppliesScreen extends StatefulWidget {
   const SuppliesScreen({
     super.key,
     required this.supplyService,
+    this.shareLogService,
   });
 
   final SupplyService supplyService;
+  final ShareLogService? shareLogService;
 
   @override
   State<SuppliesScreen> createState() => _SuppliesScreenState();
@@ -235,6 +238,20 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
       appBar: AppBar(
         title: const Text(AppStrings.suppliesTitle),
         actions: [
+          if (widget.shareLogService != null)
+            IconButton(
+              tooltip: 'Share Log',
+              icon: const Icon(Icons.history_edu_rounded),
+              onPressed: () {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ShareLogScreen(
+                      shareLogService: widget.shareLogService!,
+                    ),
+                  ),
+                );
+              },
+            ),
           IconButton(
             tooltip: 'Share summary',
             icon: const Icon(Icons.share_rounded),

@@ -10,6 +10,7 @@ import '../../services/assessment_service.dart';
 import '../../services/checklist_service.dart';
 import '../../services/privacy_service.dart';
 import '../../services/recommendation_service.dart';
+import '../../services/share_log_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_info_card.dart';
@@ -21,6 +22,7 @@ import '../assessment/assessment_screen.dart';
 import '../checklist/checklist_screen.dart';
 import '../privacy/privacy_security_screen.dart';
 import '../recommendations/recommendations_screen.dart';
+import '../supplies/share_log_screen.dart';
 import '../supplies/supplies_screen.dart';
 import '../tips/tips_screen.dart';
 
@@ -44,6 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final SupplyService _supplyService;
   late final AssessmentService _assessmentService;
   late final PrivacyService _privacyService;
+  late final ShareLogService _shareLogService;
   final RecommendationService _recommendationService =
       const RecommendationService();
 
@@ -63,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     _assessmentService = AssessmentService(storage: _storage);
     _privacyService = PrivacyService(storage: _storage);
+    _shareLogService = ShareLogService(storage: _storage);
     _loadOfflineState();
   }
 
@@ -73,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _supplyService.load(),
         _assessmentService.load(),
         _privacyService.load(),
+        _shareLogService.load(),
       ]);
       if (!mounted) return;
       final latest = _assessmentService.latest;
@@ -174,10 +179,22 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openSupplies() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => SuppliesScreen(supplyService: _supplyService),
+        builder: (_) => SuppliesScreen(
+          supplyService: _supplyService,
+          shareLogService: _shareLogService,
+        ),
       ),
     );
     await _persistSafely(_supplyService.save);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openShareLog() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ShareLogScreen(shareLogService: _shareLogService),
+      ),
+    );
     if (mounted) setState(() {});
   }
 
@@ -479,6 +496,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: AppStrings.navTipsTitle,
                     description: AppStrings.navTipsDesc,
                     onTap: _openTips,
+                  ),
+                  _NavCardData(
+                    icon: Icons.swap_horiz_rounded,
+                    title: 'Share Log',
+                    description:
+                        'Record and review responsible supply handoffs.',
+                    onTap: _openShareLog,
                   ),
                 ],
               ),

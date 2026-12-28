@@ -24,7 +24,7 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('SupplyShare logo')), findsOneWidget);
       expect(find.byTooltip('Assessment History'), findsOneWidget);
       expect(find.byTooltip('Privacy & Security'), findsOneWidget);
-      expect(find.byType(AppInfoCard), findsNWidgets(4));
+      expect(find.byType(AppInfoCard), findsNWidgets(5));
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
