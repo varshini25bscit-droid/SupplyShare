@@ -63,14 +63,18 @@ class AppInfoCard extends StatelessWidget {
       ),
     );
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? content
-          : InkWell(
-              onTap: onTap,
-              child: content,
-            ),
+    return Semantics(
+      button: onTap != null,
+      label: '$title. $description',
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? content
+            : InkWell(
+                onTap: onTap,
+                child: content,
+              ),
+      ),
     );
   }
 }

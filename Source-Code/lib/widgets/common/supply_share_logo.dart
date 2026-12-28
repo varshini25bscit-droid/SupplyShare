@@ -20,7 +20,10 @@ class SupplyShareLogo extends StatelessWidget {
     final boxIconSize = size * 0.44;
     final shareBadgeSize = size * 0.34;
 
-    return Container(
+    return Semantics(
+      label: 'SupplyShare logo',
+      image: true,
+      child: Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -97,6 +100,7 @@ class SupplyShareLogo extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

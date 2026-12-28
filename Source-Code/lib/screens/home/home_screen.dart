@@ -566,37 +566,44 @@ class _ReadinessCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppConstants.spaceMd),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$scorePercent%',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    color: statusColor,
-                  ),
-                ),
-                const SizedBox(width: AppConstants.spaceSm),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      hasSavedAssessment
-                          ? 'Saved assessment score'
-                          : AppStrings.readinessDefaultHint,
-                      style: theme.textTheme.bodySmall,
+            Semantics(
+              label:
+                  'Readiness score $scorePercent percent, status $statusLabel',
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '$scorePercent%',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: statusColor,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: AppConstants.spaceSm),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                        hasSavedAssessment
+                            ? 'Saved assessment score'
+                            : AppStrings.readinessDefaultHint,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: AppConstants.spaceMd),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppConstants.radiusPill),
-              child: LinearProgressIndicator(
-                value: scorePercent / 100,
-                minHeight: 10,
-                backgroundColor: colorScheme.primaryContainer,
-                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+              child: Semantics(
+                label: 'Readiness progress $scorePercent percent',
+                child: LinearProgressIndicator(
+                  value: scorePercent / 100,
+                  minHeight: 10,
+                  backgroundColor: colorScheme.primaryContainer,
+                  valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+                ),
               ),
             ),
             const SizedBox(height: AppConstants.spaceLg),
