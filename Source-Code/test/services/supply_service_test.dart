@@ -44,5 +44,31 @@ void main() {
         throwsArgumentError,
       );
     });
+    test('searches and filters by query, category, and availability', () {
+      service.addItem(
+        const SupplyItem(
+          id: '1',
+          name: 'Bottled Water',
+          quantity: 12,
+          category: 'Water',
+        ),
+      );
+      service.addItem(
+        const SupplyItem(
+          id: '2',
+          name: 'Bandages',
+          quantity: 5,
+          category: 'Health',
+          isAvailable: false,
+        ),
+      );
+
+      expect(service.searchAndFilter(query: 'water').length, 1);
+      expect(service.searchAndFilter(category: 'Health').length, 1);
+      expect(
+        service.searchAndFilter(category: 'Health', availableOnly: true),
+        isEmpty,
+      );
+    });
   });
 }

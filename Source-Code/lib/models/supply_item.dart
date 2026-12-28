@@ -5,6 +5,8 @@ class SupplyItem {
     required this.name,
     required this.quantity,
     this.unit = 'units',
+    this.category = 'Essentials',
+    this.condition = 'Sealed',
     this.isAvailable = true,
   });
 
@@ -12,6 +14,8 @@ class SupplyItem {
   final String name;
   final int quantity;
   final String unit;
+  final String category;
+  final String condition;
   final bool isAvailable;
 
   SupplyItem copyWith({
@@ -19,6 +23,8 @@ class SupplyItem {
     String? name,
     int? quantity,
     String? unit,
+    String? category,
+    String? condition,
     bool? isAvailable,
   }) {
     return SupplyItem(
@@ -26,6 +32,8 @@ class SupplyItem {
       name: name ?? this.name,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
+      category: category ?? this.category,
+      condition: condition ?? this.condition,
       isAvailable: isAvailable ?? this.isAvailable,
     );
   }
@@ -35,6 +43,8 @@ class SupplyItem {
         'name': name,
         'quantity': quantity,
         'unit': unit,
+        'category': category,
+        'condition': condition,
         'isAvailable': isAvailable,
       };
 
@@ -44,6 +54,8 @@ class SupplyItem {
       name: (json['name'] ?? '').toString(),
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
       unit: (json['unit'] ?? 'units').toString(),
+      category: (json['category'] ?? 'Essentials').toString(),
+      condition: (json['condition'] ?? 'Sealed').toString(),
       isAvailable: json['isAvailable'] != false,
     );
   }
@@ -56,9 +68,12 @@ class SupplyItem {
         other.name == name &&
         other.quantity == quantity &&
         other.unit == unit &&
+        other.category == category &&
+        other.condition == condition &&
         other.isAvailable == isAvailable;
   }
 
   @override
-  int get hashCode => Object.hash(id, name, quantity, unit, isAvailable);
+  int get hashCode =>
+      Object.hash(id, name, quantity, unit, category, condition, isAvailable);
 }

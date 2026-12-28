@@ -24,18 +24,32 @@ class SuppliesScreen extends StatefulWidget {
 
 class _SuppliesScreenState extends State<SuppliesScreen> {
   _SupplyFilter _filter = _SupplyFilter.all;
+  String _selectedCategory = 'All';
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  static const _categories = ['All', 'Essentials', 'Water', 'Health', 'Safety'];
 
   List<SupplyItem> get _filteredItems {
-    return switch (_filter) {
-      _SupplyFilter.all => widget.supplyService.listItems(),
-      _SupplyFilter.available => widget.supplyService.listAvailableItems(),
-    };
+    return widget.supplyService.searchAndFilter(
+      query: _searchQuery,
+      category: _selectedCategory,
+      availableOnly: _filter == _SupplyFilter.available,
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _showAddSupplyDialog() async {
     final nameController = TextEditingController();
     final qtyController = TextEditingController(text: '1');
     final unitController = TextEditingController(text: 'units');
+    String selectedCategory = 'Essentials';
+    String selectedCondition = 'Sealed';
     String? errorText;
 
     final added = await showDialog<bool>(
@@ -80,6 +94,33 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: AppConstants.spaceMd),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCategory,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: const [
+                      DropdownMenuItem(value: 'Essentials', child: Text('Essentials')),
+                      DropdownMenuItem(value: 'Water', child: Text('Water')),
+                      DropdownMenuItem(value: 'Health', child: Text('Health')),
+                      DropdownMenuItem(value: 'Safety', child: Text('Safety')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) selectedCategory = value;
+                    },
+                  ),
+                  const SizedBox(height: AppConstants.spaceMd),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCondition,
+                    decoration: const InputDecoration(labelText: 'Condition'),
+                    items: const [
+                      DropdownMenuItem(value: 'Sealed', child: Text('Sealed')),
+                      DropdownMenuItem(value: 'Good', child: Text('Good')),
+                      DropdownMenuItem(value: 'Needs Check', child: Text('Needs Check')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) selectedCondition = value;
+                    },
+                  ),
                 ],
               ),
               actions: [
@@ -111,6 +152,8 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
                         unit: unitController.text.trim().isEmpty
                             ? 'units'
                             : unitController.text.trim(),
+                        category: selectedCategory,
+                        condition: selectedCondition,
                       ),
                     );
                     Navigator.of(dialogContext).pop(true);
@@ -155,6 +198,25 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                decoration: InputDecoration(
+                  hintText: 'Search supplies or category...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        ),
+                ),
+              ),
+              const SizedBox(height: AppConstants.spaceMd),
               Wrap(
                 spacing: AppConstants.spaceSm,
                 runSpacing: AppConstants.spaceSm,
@@ -172,6 +234,23 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
                         setState(() => _filter = _SupplyFilter.available),
                   ),
                 ],
+              ),
+              const SizedBox(height: AppConstants.spaceSm),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final category in _categories) ...[
+                      ChoiceChip(
+                        label: Text(category),
+                        selected: _selectedCategory == category,
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = category),
+                      ),
+                      const SizedBox(width: AppConstants.spaceSm),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: AppConstants.spaceLg),
               if (items.isEmpty)
@@ -215,7 +294,7 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${items[i].quantity} ${items[i].unit} · ${items[i].isAvailable ? 'Available' : 'Unavailable'}',
+                                  '${items[i].quantity} ${items[i].unit} · ${items[i].category} · ${items[i].condition}',
                                   style: theme.textTheme.bodySmall,
                                 ),
                               ],

@@ -14,6 +14,26 @@ class SupplyService {
     return _repository.getAll().where((item) => item.isAvailable).toList();
   }
 
+  List<SupplyItem> searchAndFilter({
+    String query = '',
+    String? category,
+    bool availableOnly = false,
+  }) {
+    final normalized = query.trim().toLowerCase();
+    return _repository.getAll().where((item) {
+      if (availableOnly && !item.isAvailable) return false;
+      if (category != null && category != 'All' && item.category != category) {
+        return false;
+      }
+      if (normalized.isNotEmpty &&
+          !item.name.toLowerCase().contains(normalized) &&
+          !item.category.toLowerCase().contains(normalized)) {
+        return false;
+      }
+      return true;
+    }).toList(growable: false);
+  }
+
   void addItem(SupplyItem item) {
     if (item.name.trim().isEmpty) {
       throw ArgumentError.value(item.name, 'name', 'Must not be empty.');
