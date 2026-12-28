@@ -1,0 +1,48 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:supplyshare/models/supply_item.dart';
+import 'package:supplyshare/services/supply_service.dart';
+
+void main() {
+  group('SupplyService', () {
+    late SupplyService service;
+
+    setUp(() {
+      service = SupplyService();
+    });
+
+    test('adds, lists, filters, and removes items', () {
+      const available = SupplyItem(id: '1', name: 'Notebooks', quantity: 10);
+      const unavailable = SupplyItem(
+        id: '2',
+        name: 'Markers',
+        quantity: 0,
+        isAvailable: false,
+      );
+
+      service.addItem(available);
+      service.addItem(unavailable);
+
+      expect(service.listItems(), [available, unavailable]);
+      expect(service.listAvailableItems(), [available]);
+
+      service.removeItem('1');
+      expect(service.listItems(), [unavailable]);
+    });
+
+    test('rejects empty name or negative quantity', () {
+      expect(
+        () => service.addItem(
+          const SupplyItem(id: '1', name: '   ', quantity: 1),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => service.addItem(
+          const SupplyItem(id: '2', name: 'Tape', quantity: -1),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+}
