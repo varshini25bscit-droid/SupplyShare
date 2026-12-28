@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
+import '../../models/priority_recommendation.dart';
 import '../../services/assessment_service.dart';
 import '../../services/checklist_service.dart';
+import '../../services/recommendation_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_info_card.dart';
@@ -12,6 +14,7 @@ import '../../widgets/common/supply_share_logo.dart';
 import '../assessment/assessment_history_screen.dart';
 import '../assessment/assessment_screen.dart';
 import '../checklist/checklist_screen.dart';
+import '../recommendations/recommendations_screen.dart';
 import '../supplies/supplies_screen.dart';
 import '../tips/tips_screen.dart';
 
@@ -28,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final ChecklistService _checklistService = ChecklistService();
   final SupplyService _supplyService = SupplyService();
   final AssessmentService _assessmentService = AssessmentService();
+  final RecommendationService _recommendationService =
+      const RecommendationService();
 
   int? _assessmentScore;
   List<bool>? _assessmentAnswers;
@@ -108,6 +113,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _handleRecommendationTarget(RecommendationTarget target) {
+    switch (target) {
+      case RecommendationTarget.assessment:
+        _openAssessment();
+      case RecommendationTarget.checklist:
+        _openChecklist();
+      case RecommendationTarget.supplies:
+        _openSupplies();
+    }
+  }
+
+  void _openRecommendations(List<PriorityRecommendation> recs) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RecommendationsScreen(
+          recommendations: recs,
+          onAction: _handleRecommendationTarget,
+        ),
+      ),
+    );
+  }
+
   Future<void> _showQuickAddChecklistDialog() async {
     final controller = TextEditingController();
     String? errorText;
@@ -168,6 +195,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final colorScheme = theme.colorScheme;
     final checklistItems = _checklistService.listItems();
     final previewItems = checklistItems.take(4).toList(growable: false);
+    final recommendations = _recommendationService.generate(
+      latestAssessment: _assessmentService.latest,
+      checklistItems: checklistItems,
+      supplies: _supplyService.listItems(),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -220,6 +252,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 hasSavedAssessment: _assessmentScore != null,
                 onUpdateAssessment: _openAssessment,
               ),
+              if (recommendations.isNotEmpty) ...[
+                const SizedBox(height: AppConstants.spaceLg),
+                _TopRecommendationBanner(
+                  recommendation: recommendations.first,
+                  totalCount: recommendations.length,
+                  onViewAll: () => _openRecommendations(recommendations),
+                  onAct: () =>
+                      _handleRecommendationTarget(recommendations.first.target),
+                ),
+              ],
               const SizedBox(height: AppConstants.spaceXxl),
 
               // 3. Saved checklist section
@@ -682,4 +724,87 @@ class _NavCardData {
   final String title;
   final String description;
   final VoidCallback onTap;
+}
+
+class _TopRecommendationBanner extends StatelessWidget {
+  const _TopRecommendationBanner({
+    required this.recommendation,
+    required this.totalCount,
+    required this.onViewAll,
+    required this.onAct,
+  });
+
+  final PriorityRecommendation recommendation;
+  final int totalCount;
+  final VoidCallback onViewAll;
+  final VoidCallback onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      color: colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(AppConstants.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppConstants.spaceSm,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.priority_high_rounded,
+                      size: 18,
+                      color: colorScheme.secondary,
+                    ),
+                    const SizedBox(width: AppConstants.spaceXs),
+                    Text(
+                      'Top Priority ($totalCount)',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+                TextButton(
+                  onPressed: onViewAll,
+                  child: const Text(AppStrings.viewAll),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppConstants.spaceXs),
+            Text(
+              recommendation.title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: AppConstants.spaceXs),
+            Text(
+              recommendation.description,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: AppConstants.spaceSm),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: onAct,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                label: const Text('Take Action'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

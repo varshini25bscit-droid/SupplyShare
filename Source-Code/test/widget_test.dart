@@ -118,9 +118,17 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
+      // Open Recommendations via Top Priority View All
+      await tester.ensureVisible(find.text(AppStrings.viewAll).first);
+      await tester.tap(find.text(AppStrings.viewAll).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Priority Recommendations'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       // Open Saved Checklist via View All
-      await tester.ensureVisible(find.text(AppStrings.viewAll));
-      await tester.tap(find.text(AppStrings.viewAll));
+      await tester.ensureVisible(find.text(AppStrings.viewAll).last);
+      await tester.tap(find.text(AppStrings.viewAll).last);
       await tester.pumpAndSettle();
       expect(find.byType(ChecklistScreen), findsOneWidget);
       await tester.pageBack();
