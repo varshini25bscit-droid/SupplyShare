@@ -1,6 +1,25 @@
 /// Centralized UI strings for supplyshare.
 abstract final class AppStrings {
   static const String appTagline = 'Share essentials easily & reliably';
+  static const String loadingLabel = 'Preparing your workspace...';
+
+  // Onboarding
+  static const String skip = 'Skip';
+  static const String next = 'Next';
+  static const String getStarted = 'Get Started';
+
+  static const String onboardingTitle1 = 'Share Supplies Easily';
+  static const String onboardingDesc1 =
+      'Post extra essentials quickly so others in your community can find what they need.';
+
+  static const String onboardingTitle2 = 'Request With Clarity';
+  static const String onboardingDesc2 =
+      'Track available quantities, status updates, and requests in clean, readable cards.';
+
+  static const String onboardingTitle3 = 'Built for Every Screen';
+  static const String onboardingDesc3 =
+      'Enjoy a fast, calm navy-and-light-blue experience across Android phones and tablets.';
+
   static const String heroTitle = 'Welcome to supplyshare';
   static const String heroSubtitle =
       'A clean, reliable space to organize, request, and share everyday supplies.';

@@ -27,7 +27,15 @@ abstract final class AppConstants {
   static const double emptyStateIconSize = 56;
   static const double featureIconSize = 24;
   static const double iconBadgeSize = 48;
+  static const double splashLogoSize = 112;
   static const double buttonMinHeight = 50;
+
+  // Animation & transition durations
+  static const Duration splashDuration = Duration(milliseconds: 2400);
+  static const Duration splashAnimationDuration = Duration(milliseconds: 1100);
+  static const Duration routeTransitionDuration = Duration(milliseconds: 500);
+  static const Duration onboardingAnimationDuration =
+      Duration(milliseconds: 320);
 
   // Responsive breakpoints (logical pixels)
   static const double compactBreakpoint = 520;
