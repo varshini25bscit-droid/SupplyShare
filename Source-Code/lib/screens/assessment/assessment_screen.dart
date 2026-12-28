@@ -22,26 +22,31 @@ class AssessmentScreen extends StatefulWidget {
 class _AssessmentScreenState extends State<AssessmentScreen> {
   static const _questions = <_AssessmentQuestion>[
     _AssessmentQuestion(
+      category: 'Water',
       icon: Icons.water_drop_rounded,
       title: 'Clean drinking water reserve',
       subtitle: 'At least 3 days of sealed, safe water is stored.',
     ),
     _AssessmentQuestion(
+      category: 'Health',
       icon: Icons.medical_services_rounded,
       title: 'First-aid supplies ready',
       subtitle: 'Bandages, antiseptics, and essentials are unexpired.',
     ),
     _AssessmentQuestion(
+      category: 'Safety',
       icon: Icons.flashlight_on_rounded,
       title: 'Lighting & backup power',
       subtitle: 'Working flashlight, batteries, or charged power bank ready.',
     ),
     _AssessmentQuestion(
+      category: 'Food',
       icon: Icons.inventory_2_rounded,
       title: 'Non-perishable food staples',
       subtitle: 'Dry or canned food items checked within the last month.',
     ),
     _AssessmentQuestion(
+      category: 'Sharing',
       icon: Icons.handshake_rounded,
       title: 'Sharing & contact plan',
       subtitle: 'Emergency contacts saved and surplus items clearly labeled.',
@@ -173,9 +178,22 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                         color: colorScheme.secondary,
                       ),
                     ),
-                    title: Text(
-                      _questions[i].title,
-                      style: theme.textTheme.titleSmall,
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _questions[i].title,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        const SizedBox(width: AppConstants.spaceXs),
+                        Text(
+                          _questions[i].category,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.secondary,
+                          ),
+                        ),
+                      ],
                     ),
                     subtitle: Text(
                       _questions[i].subtitle,
@@ -218,11 +236,13 @@ class AssessmentResult {
 
 class _AssessmentQuestion {
   const _AssessmentQuestion({
+    required this.category,
     required this.icon,
     required this.title,
     required this.subtitle,
   });
 
+  final String category;
   final IconData icon;
   final String title;
   final String subtitle;
