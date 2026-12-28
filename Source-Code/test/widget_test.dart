@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supplyshare/app.dart';
 import 'package:supplyshare/constants/app_constants.dart';
 import 'package:supplyshare/constants/app_strings.dart';
+import 'package:supplyshare/screens/assessment/assessment_history_screen.dart';
 import 'package:supplyshare/screens/assessment/assessment_screen.dart';
 import 'package:supplyshare/screens/checklist/checklist_screen.dart';
 import 'package:supplyshare/screens/home/home_screen.dart';
@@ -108,6 +109,14 @@ void main() {
 
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.text('60%'), findsOneWidget);
+
+      // Open Assessment History from AppBar and verify saved 60% record
+      await tester.tap(find.byIcon(Icons.history_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(AssessmentHistoryScreen), findsOneWidget);
+      expect(find.text('60% Ready'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       // Open Saved Checklist via View All
       await tester.ensureVisible(find.text(AppStrings.viewAll));

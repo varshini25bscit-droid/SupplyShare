@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
+import '../../services/assessment_service.dart';
 import '../../services/checklist_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_info_card.dart';
 import '../../widgets/common/responsive_container.dart';
 import '../../widgets/common/supply_share_logo.dart';
+import '../assessment/assessment_history_screen.dart';
 import '../assessment/assessment_screen.dart';
 import '../checklist/checklist_screen.dart';
 import '../supplies/supplies_screen.dart';
@@ -25,6 +27,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final ChecklistService _checklistService = ChecklistService();
   final SupplyService _supplyService = SupplyService();
+  final AssessmentService _assessmentService = AssessmentService();
 
   int? _assessmentScore;
   List<bool>? _assessmentAnswers;
@@ -55,6 +58,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (!mounted || result == null) return;
+    await _assessmentService.recordAssessment(answers: result.answers);
+    if (!mounted) return;
     setState(() {
       _assessmentScore = result.scorePercent;
       _assessmentAnswers = result.answers;
@@ -67,6 +72,16 @@ class _HomeScreenState extends State<HomeScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _openAssessmentHistory() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            AssessmentHistoryScreen(assessmentService: _assessmentService),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _openChecklist() async {
@@ -170,6 +185,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Assessment History',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: _openAssessmentHistory,
+          ),
           IconButton(
             tooltip: AppStrings.startAssessment,
             icon: const Icon(Icons.fact_check_rounded),
