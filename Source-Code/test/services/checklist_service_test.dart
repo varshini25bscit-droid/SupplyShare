@@ -36,5 +36,17 @@ void main() {
 
       expect(() => service.addItem('   '), throwsArgumentError);
     });
+
+    test('filters by query, completion state, and high priority', () {
+      service.addItem(
+        'Emergency radio',
+        category: 'Safety',
+        isHighPriority: true,
+      );
+
+      expect(service.searchAndFilter(query: 'radio').length, 1);
+      expect(service.searchAndFilter(highPriorityOnly: true).length, 1);
+      expect(service.searchAndFilter(isDone: true).length, 2);
+    });
   });
 }

@@ -4,10 +4,11 @@ import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
 import '../../models/checklist_item.dart';
 import '../../services/checklist_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/responsive_container.dart';
 
-enum _ChecklistFilter { all, pending, done }
+enum _ChecklistFilter { all, pending, done, highPriority }
 
 /// Full interactive manager for saved preparedness checklist items.
 class ChecklistScreen extends StatefulWidget {
@@ -24,19 +25,31 @@ class ChecklistScreen extends StatefulWidget {
 
 class _ChecklistScreenState extends State<ChecklistScreen> {
   _ChecklistFilter _filter = _ChecklistFilter.all;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   List<ChecklistItem> get _filteredItems {
-    final all = widget.checklistService.listItems();
-    return switch (_filter) {
-      _ChecklistFilter.all => all,
-      _ChecklistFilter.pending => all.where((item) => !item.isDone).toList(),
-      _ChecklistFilter.done => all.where((item) => item.isDone).toList(),
-    };
+    return widget.checklistService.searchAndFilter(
+      query: _searchQuery,
+      isDone: switch (_filter) {
+        _ChecklistFilter.pending => false,
+        _ChecklistFilter.done => true,
+        _ => null,
+      },
+      highPriorityOnly: _filter == _ChecklistFilter.highPriority,
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _showAddDialog() async {
     final titleController = TextEditingController();
     final categoryController = TextEditingController(text: 'Essentials');
+    bool isHighPriority = false;
     String? errorText;
 
     final added = await showDialog<bool>(
@@ -66,6 +79,15 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       hintText: 'e.g. Safety, Essentials, Health',
                     ),
                   ),
+                  const SizedBox(height: AppConstants.spaceSm),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: isHighPriority,
+                    onChanged: (value) {
+                      setDialogState(() => isHighPriority = value ?? false);
+                    },
+                    title: const Text('High priority'),
+                  ),
                 ],
               ),
               actions: [
@@ -84,6 +106,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     widget.checklistService.addItem(
                       titleController.text,
                       category: categoryController.text,
+                      isHighPriority: isHighPriority,
                     );
                     Navigator.of(dialogContext).pop(true);
                   },
@@ -131,6 +154,34 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                 '$completed of $total items completed',
                 style: theme.textTheme.titleMedium,
               ),
+              const SizedBox(height: AppConstants.spaceSm),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppConstants.radiusPill),
+                child: LinearProgressIndicator(
+                  value: widget.checklistService.completionRatio,
+                  minHeight: 8,
+                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                ),
+              ),
+              const SizedBox(height: AppConstants.spaceMd),
+              TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                decoration: InputDecoration(
+                  hintText: 'Search checklist...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        ),
+                ),
+              ),
               const SizedBox(height: AppConstants.spaceMd),
               Wrap(
                 spacing: AppConstants.spaceSm,
@@ -153,6 +204,13 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     selected: _filter == _ChecklistFilter.done,
                     onSelected: (_) =>
                         setState(() => _filter = _ChecklistFilter.done),
+                  ),
+                  ChoiceChip(
+                    label: const Text('High Priority'),
+                    selected: _filter == _ChecklistFilter.highPriority,
+                    onSelected: (_) => setState(
+                      () => _filter = _ChecklistFilter.highPriority,
+                    ),
                   ),
                 ],
               ),
@@ -183,8 +241,14 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                         ),
                       ),
                       subtitle: Text(
-                        items[i].category,
-                        style: theme.textTheme.bodySmall,
+                        items[i].isHighPriority
+                            ? '${items[i].category} · High Priority'
+                            : items[i].category,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: items[i].isHighPriority
+                              ? AppColors.warning
+                              : null,
+                        ),
                       ),
                       secondary: IconButton(
                         tooltip: 'Remove item',

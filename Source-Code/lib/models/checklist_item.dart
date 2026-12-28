@@ -5,24 +5,28 @@ class ChecklistItem {
     required this.title,
     this.category = 'General',
     this.isDone = false,
+    this.isHighPriority = false,
   });
 
   final String id;
   final String title;
   final String category;
   final bool isDone;
+  final bool isHighPriority;
 
   ChecklistItem copyWith({
     String? id,
     String? title,
     String? category,
     bool? isDone,
+    bool? isHighPriority,
   }) {
     return ChecklistItem(
       id: id ?? this.id,
       title: title ?? this.title,
       category: category ?? this.category,
       isDone: isDone ?? this.isDone,
+      isHighPriority: isHighPriority ?? this.isHighPriority,
     );
   }
 
@@ -31,6 +35,7 @@ class ChecklistItem {
         'title': title,
         'category': category,
         'isDone': isDone,
+        'isHighPriority': isHighPriority,
       };
 
   factory ChecklistItem.fromJson(Map<String, dynamic> json) {
@@ -39,6 +44,7 @@ class ChecklistItem {
       title: (json['title'] ?? '').toString(),
       category: (json['category'] ?? 'General').toString(),
       isDone: json['isDone'] == true,
+      isHighPriority: json['isHighPriority'] == true,
     );
   }
 
@@ -49,9 +55,11 @@ class ChecklistItem {
         other.id == id &&
         other.title == title &&
         other.category == category &&
-        other.isDone == isDone;
+        other.isDone == isDone &&
+        other.isHighPriority == isHighPriority;
   }
 
   @override
-  int get hashCode => Object.hash(id, title, category, isDone);
+  int get hashCode =>
+      Object.hash(id, title, category, isDone, isHighPriority);
 }
