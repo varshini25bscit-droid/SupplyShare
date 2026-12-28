@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
 import '../../models/supply_item.dart';
+import '../../services/share_log_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/app_empty_state.dart';
@@ -43,6 +45,41 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _showShareSummary() async {
+    final summary = ShareLogService.formatAvailableSummary(
+      widget.supplyService.listItems(),
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Available Supply Summary'),
+        content: SelectableText(summary),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: summary));
+              if (!dialogContext.mounted) return;
+              Navigator.of(dialogContext).pop();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Supply summary copied to clipboard.'),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            label: const Text('Copy'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showSupplyDialog({SupplyItem? existing}) async {
@@ -197,6 +234,13 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.suppliesTitle),
+        actions: [
+          IconButton(
+            tooltip: 'Share summary',
+            icon: const Icon(Icons.share_rounded),
+            onPressed: _showShareSummary,
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showSupplyDialog(),
