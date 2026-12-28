@@ -5,6 +5,7 @@ import '../../constants/app_strings.dart';
 import '../../models/priority_recommendation.dart';
 import '../../services/assessment_service.dart';
 import '../../services/checklist_service.dart';
+import '../../services/privacy_service.dart';
 import '../../services/recommendation_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
@@ -14,6 +15,7 @@ import '../../widgets/common/supply_share_logo.dart';
 import '../assessment/assessment_history_screen.dart';
 import '../assessment/assessment_screen.dart';
 import '../checklist/checklist_screen.dart';
+import '../privacy/privacy_security_screen.dart';
 import '../recommendations/recommendations_screen.dart';
 import '../supplies/supplies_screen.dart';
 import '../tips/tips_screen.dart';
@@ -31,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final ChecklistService _checklistService = ChecklistService();
   final SupplyService _supplyService = SupplyService();
   final AssessmentService _assessmentService = AssessmentService();
+  final PrivacyService _privacyService = PrivacyService();
   final RecommendationService _recommendationService =
       const RecommendationService();
 
@@ -111,6 +114,26 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => const TipsScreen()),
     );
+  }
+
+  Future<void> _openPrivacySecurity() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PrivacySecurityScreen(
+          privacyService: _privacyService,
+          onDataCleared: () async {
+            await _assessmentService.clearHistory();
+            if (mounted) {
+              setState(() {
+                _assessmentScore = null;
+                _assessmentAnswers = null;
+              });
+            }
+          },
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   void _handleRecommendationTarget(RecommendationTarget target) {
@@ -226,6 +249,11 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: AppStrings.startAssessment,
             icon: const Icon(Icons.fact_check_rounded),
             onPressed: _openAssessment,
+          ),
+          IconButton(
+            tooltip: 'Privacy & Security',
+            icon: const Icon(Icons.shield_outlined),
+            onPressed: _openPrivacySecurity,
           ),
         ],
       ),
