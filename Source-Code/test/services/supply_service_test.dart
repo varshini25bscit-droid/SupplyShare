@@ -70,5 +70,30 @@ void main() {
         isEmpty,
       );
     });
+
+    test('updates items, adjusts quantities, and counts low-stock items', () {
+      service.addItem(
+        const SupplyItem(id: '1', name: 'Flashlight', quantity: 2),
+      );
+      expect(service.lowStockCount, 1);
+
+      service.adjustQuantity('1', 2);
+      expect(service.listItems().single.quantity, 4);
+      expect(service.lowStockCount, 0);
+
+      service.adjustQuantity('1', -10);
+      expect(service.listItems().single.quantity, 0);
+      expect(service.listItems().single.isAvailable, isFalse);
+
+      service.updateItem(
+        const SupplyItem(
+          id: '1',
+          name: 'LED Flashlight',
+          quantity: 5,
+          category: 'Safety',
+        ),
+      );
+      expect(service.listItems().single.name, 'LED Flashlight');
+    });
   });
 }

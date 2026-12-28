@@ -4,6 +4,7 @@ import '../../constants/app_constants.dart';
 import '../../constants/app_strings.dart';
 import '../../models/supply_item.dart';
 import '../../services/supply_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/responsive_container.dart';
 
@@ -44,84 +45,90 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
     super.dispose();
   }
 
-  Future<void> _showAddSupplyDialog() async {
-    final nameController = TextEditingController();
-    final qtyController = TextEditingController(text: '1');
-    final unitController = TextEditingController(text: 'units');
-    String selectedCategory = 'Essentials';
-    String selectedCondition = 'Sealed';
+  Future<void> _showSupplyDialog({SupplyItem? existing}) async {
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final qtyController = TextEditingController(
+      text: (existing?.quantity ?? 1).toString(),
+    );
+    final unitController = TextEditingController(
+      text: existing?.unit ?? 'units',
+    );
+    String selectedCategory = existing?.category ?? 'Essentials';
+    String selectedCondition = existing?.condition ?? 'Sealed';
     String? errorText;
 
-    final added = await showDialog<bool>(
+    final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text(AppStrings.addSupply),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: nameController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: 'Item name',
-                      hintText: 'e.g. Water bottles',
-                      errorText: errorText,
+              title: Text(existing == null ? AppStrings.addSupply : 'Edit Supply'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: nameController,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        labelText: 'Item name',
+                        hintText: 'e.g. Water bottles',
+                        errorText: errorText,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppConstants.spaceMd),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: qtyController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Quantity',
+                    const SizedBox(height: AppConstants.spaceMd),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: qtyController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Quantity',
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: AppConstants.spaceMd),
-                      Expanded(
-                        child: TextField(
-                          controller: unitController,
-                          decoration: const InputDecoration(
-                            labelText: 'Unit',
+                        const SizedBox(width: AppConstants.spaceMd),
+                        Expanded(
+                          child: TextField(
+                            controller: unitController,
+                            decoration: const InputDecoration(
+                              labelText: 'Unit',
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppConstants.spaceMd),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCategory,
-                    decoration: const InputDecoration(labelText: 'Category'),
-                    items: const [
-                      DropdownMenuItem(value: 'Essentials', child: Text('Essentials')),
-                      DropdownMenuItem(value: 'Water', child: Text('Water')),
-                      DropdownMenuItem(value: 'Health', child: Text('Health')),
-                      DropdownMenuItem(value: 'Safety', child: Text('Safety')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) selectedCategory = value;
-                    },
-                  ),
-                  const SizedBox(height: AppConstants.spaceMd),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCondition,
-                    decoration: const InputDecoration(labelText: 'Condition'),
-                    items: const [
-                      DropdownMenuItem(value: 'Sealed', child: Text('Sealed')),
-                      DropdownMenuItem(value: 'Good', child: Text('Good')),
-                      DropdownMenuItem(value: 'Needs Check', child: Text('Needs Check')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) selectedCondition = value;
-                    },
-                  ),
-                ],
+                      ],
+                    ),
+                    const SizedBox(height: AppConstants.spaceMd),
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedCategory,
+                      decoration: const InputDecoration(labelText: 'Category'),
+                      items: const [
+                        DropdownMenuItem(value: 'Essentials', child: Text('Essentials')),
+                        DropdownMenuItem(value: 'Water', child: Text('Water')),
+                        DropdownMenuItem(value: 'Health', child: Text('Health')),
+                        DropdownMenuItem(value: 'Safety', child: Text('Safety')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) selectedCategory = value;
+                      },
+                    ),
+                    const SizedBox(height: AppConstants.spaceMd),
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedCondition,
+                      decoration: const InputDecoration(labelText: 'Condition'),
+                      items: const [
+                        DropdownMenuItem(value: 'Sealed', child: Text('Sealed')),
+                        DropdownMenuItem(value: 'Good', child: Text('Good')),
+                        DropdownMenuItem(value: 'Needs Check', child: Text('Needs Check')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) selectedCondition = value;
+                      },
+                    ),
+                  ],
+                ),
               ),
               actions: [
                 TextButton(
@@ -144,21 +151,26 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
                       });
                       return;
                     }
-                    widget.supplyService.addItem(
-                      SupplyItem(
-                        id: 'sup-${DateTime.now().microsecondsSinceEpoch}',
-                        name: name,
-                        quantity: qty,
-                        unit: unitController.text.trim().isEmpty
-                            ? 'units'
-                            : unitController.text.trim(),
-                        category: selectedCategory,
-                        condition: selectedCondition,
-                      ),
+                    final item = SupplyItem(
+                      id: existing?.id ??
+                          'sup-${DateTime.now().microsecondsSinceEpoch}',
+                      name: name,
+                      quantity: qty,
+                      unit: unitController.text.trim().isEmpty
+                          ? 'units'
+                          : unitController.text.trim(),
+                      category: selectedCategory,
+                      condition: selectedCondition,
+                      isAvailable: existing?.isAvailable ?? qty > 0,
                     );
+                    if (existing == null) {
+                      widget.supplyService.addItem(item);
+                    } else {
+                      widget.supplyService.updateItem(item);
+                    }
                     Navigator.of(dialogContext).pop(true);
                   },
-                  child: const Text('Add'),
+                  child: Text(existing == null ? 'Add' : 'Save'),
                 ),
               ],
             );
@@ -171,7 +183,7 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
     qtyController.dispose();
     unitController.dispose();
 
-    if (added == true && mounted) {
+    if (saved == true && mounted) {
       setState(() {});
     }
   }
@@ -187,7 +199,7 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
         title: const Text(AppStrings.suppliesTitle),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddSupplyDialog,
+        onPressed: () => _showSupplyDialog(),
         icon: const Icon(Icons.add_rounded),
         label: const Text(AppStrings.addSupply),
       ),
@@ -263,60 +275,133 @@ class _SuppliesScreenState extends State<SuppliesScreen> {
                 for (var i = 0; i < items.length; i++) ...[
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppConstants.spaceLg,
-                        vertical: AppConstants.spaceMd,
-                      ),
-                      child: Row(
+                      padding: const EdgeInsets.all(AppConstants.spaceMd),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(
-                                AppConstants.radiusMd,
+                          Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(
+                                    AppConstants.radiusMd,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.inventory_2_rounded,
+                                  color: colorScheme.secondary,
+                                ),
                               ),
-                            ),
-                            child: Icon(
-                              Icons.inventory_2_rounded,
-                              color: colorScheme.secondary,
-                            ),
-                          ),
-                          const SizedBox(width: AppConstants.spaceMd),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  items[i].name,
-                                  style: theme.textTheme.titleSmall,
+                              const SizedBox(width: AppConstants.spaceMd),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            items[i].name,
+                                            style: theme.textTheme.titleSmall,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (items[i].quantity <= 2) ...[
+                                          const SizedBox(
+                                            width: AppConstants.spaceSm,
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.warning
+                                                  .withValues(alpha: 0.14),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                AppConstants.radiusPill,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              'Low Stock',
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                color: AppColors.warning,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${items[i].quantity} ${items[i].unit} · ${items[i].category} · ${items[i].condition}',
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${items[i].quantity} ${items[i].unit} · ${items[i].category} · ${items[i].condition}',
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
+                              ),
+                              Switch(
+                                value: items[i].isAvailable,
+                                onChanged: (_) {
+                                  setState(() {
+                                    widget.supplyService
+                                        .toggleAvailability(items[i].id);
+                                  });
+                                },
+                              ),
+                            ],
                           ),
-                          Switch(
-                            value: items[i].isAvailable,
-                            onChanged: (_) {
-                              setState(() {
-                                widget.supplyService
-                                    .toggleAvailability(items[i].id);
-                              });
-                            },
-                          ),
-                          IconButton(
-                            tooltip: 'Remove supply',
-                            icon: const Icon(Icons.delete_outline_rounded),
-                            onPressed: () {
-                              setState(() {
-                                widget.supplyService.removeItem(items[i].id);
-                              });
-                            },
+                          const SizedBox(height: AppConstants.spaceSm),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              IconButton(
+                                tooltip: 'Decrease quantity',
+                                icon: const Icon(Icons.remove_circle_outline_rounded),
+                                onPressed: items[i].quantity > 0
+                                    ? () {
+                                        setState(() {
+                                          widget.supplyService
+                                              .adjustQuantity(items[i].id, -1);
+                                        });
+                                      }
+                                    : null,
+                              ),
+                              Text(
+                                '${items[i].quantity}',
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              IconButton(
+                                tooltip: 'Increase quantity',
+                                icon: const Icon(Icons.add_circle_outline_rounded),
+                                onPressed: () {
+                                  setState(() {
+                                    widget.supplyService
+                                        .adjustQuantity(items[i].id, 1);
+                                  });
+                                },
+                              ),
+                              IconButton(
+                                tooltip: 'Edit supply',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () =>
+                                    _showSupplyDialog(existing: items[i]),
+                              ),
+                              IconButton(
+                                tooltip: 'Remove supply',
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                onPressed: () {
+                                  setState(() {
+                                    widget.supplyService.removeItem(items[i].id);
+                                  });
+                                },
+                              ),
+                            ],
                           ),
                         ],
                       ),
