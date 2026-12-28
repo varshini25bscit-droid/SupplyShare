@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [483d056] - 2026-12-28 13:42:43 IST
+
+- **Progression**: `5e70e72` --> `21b2766` --> `483d056`
+- **Old Commit Hash**: `5e70e72`
+- **New Commit Hash**: `483d056`
+- **Timestamp (IST)**: `2026-12-28 13:42:43 IST`
+- **Commit Message**: `phase 04 - splash screen`
+
+### Progression Summary
+Added the reusable `SupplyShareLogo` badge widget combining supply-box and exchange iconography in the navy blue, light blue, and white palette.
+Implemented `SplashScreen` with smooth scale/fade/slide entrance animations, app name, tagline, animated loading progress bar, and automatic fade transition to `OnboardingScreen`.
+Added `OnboardingScreen` with 3 responsive slides, animated page indicator dots, `Skip`/`Next`/`Get Started` controls, and fixed a 16px header overflow at 320px width.
+Updated `SupplyShareApp` to launch on `SplashScreen` and verified `flutter analyze` (0 issues) and `flutter test` (7/7 passed across 320x640, 390x844, and 840x1200).
+
+### Keylogger Report
+The newest log `setup/keylogger/Windows/logs/2026-12-28__13-00-05.log` (195 bytes) records checking the `supplyshare` branch on GitHub in Chrome and typing the prompt 4 request in VS Code.
+It captures the instructions to build the splash screen with logo, app name, tagline, and onboarding navigation, then commit as `phase 04 - splash screen` and push to `origin supplyshare`.
+Earlier log `2026-12-28__12-01-29.log` (2161 bytes) precedes this phase.
+Only the 7 `Source-Code/` files were committed; keylogger binaries and `.log` files remain untracked.
+
+---
+
 ## [5e70e72] - 2026-12-28 12:48:57 IST
 
 - **Progression**: `050b375` --> `5e70e72`
