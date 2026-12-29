@@ -13,12 +13,14 @@ import '../../services/recommendation_service.dart';
 import '../../services/share_log_service.dart';
 import '../../services/supply_service.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_info_card.dart';
 import '../../widgets/common/error_banner.dart';
 import '../../widgets/common/responsive_container.dart';
 import '../../widgets/common/supply_share_logo.dart';
 import '../assessment/assessment_history_screen.dart';
 import '../assessment/assessment_screen.dart';
+import '../auth/login_screen.dart';
 import '../checklist/checklist_screen.dart';
 import '../privacy/privacy_security_screen.dart';
 import '../recommendations/recommendations_screen.dart';
@@ -32,9 +34,11 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     this.storage,
+    this.signedInEmail,
   });
 
   final LocalStorage? storage;
+  final String? signedInEmail;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -49,14 +53,18 @@ class _HomeScreenState extends State<HomeScreen> {
   late final ShareLogService _shareLogService;
   final RecommendationService _recommendationService =
       const RecommendationService();
+  final TextEditingController _searchController = TextEditingController();
 
   int? _assessmentScore;
   List<bool>? _assessmentAnswers;
   String? _storageError;
+  String? _signedInEmail;
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
+    _signedInEmail = widget.signedInEmail;
     _storage = widget.storage ?? FileLocalStorage();
     _checklistService = ChecklistService(
       repository: PersistentChecklistRepository(storage: _storage),
@@ -68,6 +76,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _privacyService = PrivacyService(storage: _storage);
     _shareLogService = ShareLogService(storage: _storage);
     _loadOfflineState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadOfflineState() async {
@@ -198,6 +212,133 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _openLogin() async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(returnToCaller: true),
+      ),
+    );
+    if (!mounted || email == null) return;
+    setState(() => _signedInEmail = email);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Signed in as $email'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  List<_HomeSearchMatch> _buildSearchMatches(String rawQuery) {
+    final query = rawQuery.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+
+    final matches = <_HomeSearchMatch>[];
+
+    for (final item in _supplyService.listItems()) {
+      if (item.name.toLowerCase().contains(query) ||
+          item.category.toLowerCase().contains(query) ||
+          item.condition.toLowerCase().contains(query)) {
+        matches.add(
+          _HomeSearchMatch(
+            icon: Icons.inventory_2_rounded,
+            title: item.name,
+            subtitle:
+                '${item.quantity} ${item.unit} · ${item.category} · ${item.condition}',
+            typeLabel: 'Supply',
+            onTap: _openSupplies,
+          ),
+        );
+      }
+    }
+
+    for (final item in _checklistService.listItems()) {
+      if (item.title.toLowerCase().contains(query) ||
+          item.category.toLowerCase().contains(query)) {
+        matches.add(
+          _HomeSearchMatch(
+            icon: item.isDone
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            title: item.title,
+            subtitle:
+                '${item.category} · ${item.isDone ? 'Completed' : 'Pending'}',
+            typeLabel: 'Activity',
+            onTap: _openChecklist,
+          ),
+        );
+      }
+    }
+
+    final resources = <_HomeSearchMatch>[
+      _HomeSearchMatch(
+        icon: Icons.fact_check_rounded,
+        title: AppStrings.navAssessmentTitle,
+        subtitle: AppStrings.navAssessmentDesc,
+        typeLabel: 'Resource',
+        onTap: _openAssessment,
+      ),
+      _HomeSearchMatch(
+        icon: Icons.history_rounded,
+        title: 'Assessment History',
+        subtitle: 'View saved readiness scores and category trends.',
+        typeLabel: 'Resource',
+        onTap: _openAssessmentHistory,
+      ),
+      _HomeSearchMatch(
+        icon: Icons.inventory_rounded,
+        title: AppStrings.navSuppliesTitle,
+        subtitle: AppStrings.navSuppliesDesc,
+        typeLabel: 'Resource',
+        onTap: _openSupplies,
+      ),
+      _HomeSearchMatch(
+        icon: Icons.checklist_rounded,
+        title: AppStrings.navChecklistTitle,
+        subtitle: AppStrings.navChecklistDesc,
+        typeLabel: 'Resource',
+        onTap: _openChecklist,
+      ),
+      _HomeSearchMatch(
+        icon: Icons.lightbulb_rounded,
+        title: AppStrings.navTipsTitle,
+        subtitle: AppStrings.navTipsDesc,
+        typeLabel: 'Resource',
+        onTap: _openTips,
+      ),
+      _HomeSearchMatch(
+        icon: Icons.swap_horiz_rounded,
+        title: 'Share Log',
+        subtitle: 'Record and review responsible supply handoffs.',
+        typeLabel: 'Activity',
+        onTap: _openShareLog,
+      ),
+      _HomeSearchMatch(
+        icon: Icons.shield_outlined,
+        title: 'Privacy & Security',
+        subtitle: 'Manage offline-only storage and local data controls.',
+        typeLabel: 'Resource',
+        onTap: _openPrivacySecurity,
+      ),
+      _HomeSearchMatch(
+        icon: Icons.login_rounded,
+        title: 'Account Login',
+        subtitle: 'Sign in with your email and password.',
+        typeLabel: 'Resource',
+        onTap: _openLogin,
+      ),
+    ];
+
+    for (final resource in resources) {
+      if (resource.title.toLowerCase().contains(query) ||
+          resource.subtitle.toLowerCase().contains(query) ||
+          resource.typeLabel.toLowerCase().contains(query)) {
+        matches.add(resource);
+      }
+    }
+
+    return matches;
+  }
+
   void _openTips() {
     Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => const TipsScreen()),
@@ -302,6 +443,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.shield_outlined),
             onPressed: _openPrivacySecurity,
           ),
+          IconButton(
+            tooltip: AppStrings.loginButton,
+            icon: const Icon(Icons.login_rounded),
+            onPressed: _openLogin,
+          ),
         ],
       ),
       body: SingleChildScrollView(
@@ -317,9 +463,37 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: AppConstants.spaceMd),
               ],
+              // 0. Real-time search box
+              TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                decoration: InputDecoration(
+                  hintText: AppStrings.homeSearchHint,
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        ),
+                ),
+              ),
+              const SizedBox(height: AppConstants.spaceLg),
+              if (_searchQuery.trim().isNotEmpty) ...[
+                _SearchResultsSection(
+                  query: _searchQuery.trim(),
+                  matches: _buildSearchMatches(_searchQuery),
+                ),
+                const SizedBox(height: AppConstants.spaceXxl),
+              ],
               // 1. Welcome banner + primary Preparedness Assessment button
               _WelcomeBanner(
                 isDark: theme.brightness == Brightness.dark,
+                signedInEmail: _signedInEmail,
                 onStartAssessment: _openAssessment,
               ),
               const SizedBox(height: AppConstants.spaceXxl),
@@ -460,6 +634,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         'Record and review responsible supply handoffs.',
                     onTap: _openShareLog,
                   ),
+                  _NavCardData(
+                    icon: Icons.login_rounded,
+                    title: 'Account Login',
+                    description:
+                        'Sign in to your SupplyShare account with email.',
+                    onTap: _openLogin,
+                  ),
                 ],
               ),
             ],
@@ -473,10 +654,12 @@ class _HomeScreenState extends State<HomeScreen> {
 class _WelcomeBanner extends StatelessWidget {
   const _WelcomeBanner({
     required this.isDark,
+    this.signedInEmail,
     required this.onStartAssessment,
   });
 
   final bool isDark;
+  final String? signedInEmail;
   final VoidCallback onStartAssessment;
 
   @override
@@ -529,7 +712,9 @@ class _WelcomeBanner extends StatelessWidget {
                       ),
                       const SizedBox(width: AppConstants.spaceXs + 2),
                       Text(
-                        AppStrings.readyBadge,
+                        signedInEmail == null
+                            ? AppStrings.readyBadge
+                            : signedInEmail!,
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.white,
                         ),
@@ -955,6 +1140,82 @@ class _QuickAddChecklistDialogState extends State<_QuickAddChecklistDialog> {
           onPressed: _submit,
           child: const Text('Add'),
         ),
+      ],
+    );
+  }
+}
+
+class _HomeSearchMatch {
+  const _HomeSearchMatch({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.typeLabel,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String typeLabel;
+  final VoidCallback onTap;
+}
+
+class _SearchResultsSection extends StatelessWidget {
+  const _SearchResultsSection({
+    required this.query,
+    required this.matches,
+  });
+
+  final String query;
+  final List<_HomeSearchMatch> matches;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    if (matches.isEmpty) {
+      return AppEmptyState(
+        icon: Icons.search_off_rounded,
+        title: AppStrings.noSearchResultsTitle,
+        message:
+            'No supplies, resources, or activities matched "$query". Try another keyword.',
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Search Results (${matches.length})',
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: AppConstants.spaceSm),
+        for (var i = 0; i < matches.length; i++) ...[
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              onTap: matches[i].onTap,
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                ),
+                child: Icon(matches[i].icon, color: colorScheme.secondary),
+              ),
+              title: Text(matches[i].title, style: theme.textTheme.titleSmall),
+              subtitle: Text(
+                matches[i].subtitle,
+                style: theme.textTheme.bodySmall,
+              ),
+              trailing: Chip(label: Text(matches[i].typeLabel)),
+            ),
+          ),
+          if (i < matches.length - 1) const SizedBox(height: AppConstants.spaceSm),
+        ],
       ],
     );
   }

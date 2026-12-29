@@ -95,4 +95,20 @@ abstract final class AppStrings {
 
   // Tips screen
   static const String tipsTitle = 'Readiness Tips';
+
+  // Login screen
+  static const String loginTitle = 'Sign In to supplyshare';
+  static const String loginSubtitle =
+      'Enter your email and password to continue managing your supplies.';
+  static const String emailLabel = 'Email';
+  static const String emailHint = 'you@example.com';
+  static const String passwordLabel = 'Password';
+  static const String passwordHint = 'Enter your password';
+  static const String loginButton = 'Login';
+  static const String continueToDashboard = 'Continue to Dashboard';
+
+  // Home search
+  static const String homeSearchHint =
+      'Search supplies, resources and activities...';
+  static const String noSearchResultsTitle = 'No matching results';
 }
