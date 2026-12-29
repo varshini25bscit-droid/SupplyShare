@@ -4,6 +4,21 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [23d9865] - 2026-12-29 12:20:00 IST
+
+- **Progression**: `af00622` --> `23d9865`
+- **Old Commit Hash**: `af00622`
+- **New Commit Hash**: `23d9865`
+- **Timestamp (IST)**: `2026-12-29 12:20:00 IST`
+- **Commit Message**: `Add login page and search functionality`
+
+### Progression Summary
+Added `LoginScreen` (`lib/screens/auth/login_screen.dart`) with email/password validation, show/hide password toggle, and `HomeScreen` navigation integration without hardcoded credentials.
+Added a real-time search box (`Search supplies, resources and activities...`) on `HomeScreen` with clear button, live filtering across supplies, checklist activities, and resources, and a friendly empty-state view.
+Verified `flutter pub get`, `flutter analyze` (0 issues), `flutter test` (38/38 passed), and `flutter build apk --release` (`build/app/outputs/flutter-apk/app-release.apk`, 47.83 MB).
+
+---
+
 ## [ac82c94] - 2026-12-28 19:00:00 IST
 
 - **Progression**: `942cecf` --> `93b21da` --> `ac82c94`

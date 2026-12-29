@@ -5,7 +5,8 @@ SupplyShare is an offline-first Flutter Android application for preparedness ass
 ## Features
 
 - **Splash & Onboarding:** Animated navy/light-blue splash screen transitioning to three illustrated onboarding screens (Preparedness, Responsible Supply Sharing, Smart Assessment).
-- **Home Dashboard:** Live readiness overview, quick-add saved checklist, priority recommendations banner, and responsive navigation cards for phones and tablets.
+- **Login Screen (`LoginScreen`):** Material 3 sign-in form with email/password validation, show/hide password toggle, and dashboard navigation.
+- **Home Dashboard & Real-Time Search:** Live readiness overview, real-time search box across supplies, activities, and resources (`Search supplies, resources and activities...`), quick-add saved checklist, priority recommendations banner, and responsive navigation cards for phones and tablets.
 - **Preparedness Assessment & History:** 5-category assessment with live scoring, trend comparison, and offline history tracking.
 - **Priority Recommendations:** Automatic action items ranked by urgency from assessment gaps, pending checklist items, and low-stock supplies.
 - **Shared Supplies & Share Log:** Category/condition tagging, debounced search, quantity steppers, low-stock alerts, clipboard summary export, and handoff logging.
